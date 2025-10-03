@@ -55,11 +55,7 @@ export function useDatabaseTable<T>(
         });
         
         query += filterClauses.join(' AND ');
-      }
-      
-      console.log('Executing SQL query:', query, queryParams);
-      
-      // Query the database
+      }      // Query the database
       const result = await pgPool.query(query, queryParams);
       
       if (result && result.rows) {
@@ -70,7 +66,7 @@ export function useDatabaseTable<T>(
       
       setError(null);
     } catch (err: any) {
-      console.error(`Error fetching data from ${tableName}:`, err);
+      
       setError(err);
       setData([] as T[]);
     } finally {
@@ -88,11 +84,7 @@ export function useDatabaseTable<T>(
         INSERT INTO ${tableName} (${keys.join(', ')})
         VALUES (${placeholders})
         RETURNING *
-      `;
-      
-      console.log('Executing SQL insert:', query, values);
-      
-      const result = await pgPool.query(query, values);
+      `;      const result = await pgPool.query(query, values);
       
       if (result && result.rows && result.rows.length > 0) {
         const newItem = result.rows[0] as T;
@@ -107,7 +99,7 @@ export function useDatabaseTable<T>(
         throw new Error('Insert operation did not return data');
       }
     } catch (err: any) {
-      console.error(`Error inserting into ${tableName}:`, err);
+      
       toast({
         title: 'Error',
         description: 'Failed to add record',
@@ -128,11 +120,7 @@ export function useDatabaseTable<T>(
         SET ${setClause}
         WHERE id = $${values.length + 1}
         RETURNING *
-      `;
-      
-      console.log('Executing SQL update:', query, [...values, id]);
-      
-      const result = await pgPool.query(query, [...values, id]);
+      `;      const result = await pgPool.query(query, [...values, id]);
       
       if (result && result.rows && result.rows.length > 0) {
         const updatedItem = result.rows[0] as T;
@@ -150,7 +138,7 @@ export function useDatabaseTable<T>(
         throw new Error('Update operation did not return data');
       }
     } catch (err: any) {
-      console.error(`Error updating in ${tableName}:`, err);
+      
       toast({
         title: 'Error',
         description: 'Failed to update record',
@@ -166,11 +154,7 @@ export function useDatabaseTable<T>(
         DELETE FROM ${tableName}
         WHERE id = $1
         RETURNING id
-      `;
-      
-      console.log('Executing SQL delete:', query, [id]);
-      
-      const result = await pgPool.query(query, [id]);
+      `;      const result = await pgPool.query(query, [id]);
       
       if (result && result.rows && result.rows.length > 0) {
         setData(data.filter(item => (item as any).id !== id));
@@ -184,7 +168,7 @@ export function useDatabaseTable<T>(
         throw new Error('No record found to delete');
       }
     } catch (err: any) {
-      console.error(`Error deleting from ${tableName}:`, err);
+      
       toast({
         title: 'Error',
         description: 'Failed to delete record',
@@ -247,11 +231,7 @@ export function useDatabaseView<T>(
       
       const whereClause = whereConditions ? `WHERE ${whereConditions}` : '';
       const query = `SELECT * FROM ${viewName} ${whereClause}`;
-      const paramValues = Object.values(params).filter(v => v !== undefined);
-      
-      console.log('Executing SQL view query:', query, paramValues);
-      
-      const result = await pgPool.query(query, paramValues);
+      const paramValues = Object.values(params).filter(v => v !== undefined);      const result = await pgPool.query(query, paramValues);
       
       if (result && result.rows) {
         setData(result.rows as T[]);
@@ -261,7 +241,7 @@ export function useDatabaseView<T>(
       
       setError(null);
     } catch (err: any) {
-      console.error(`Error fetching data from view ${viewName}:`, err);
+      
       setError(err);
       setData([] as T[]);
     } finally {

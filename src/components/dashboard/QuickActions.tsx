@@ -39,7 +39,7 @@ const QuickActions = () => {
         return [
           { icon: Users, label: 'Manage Staff', action: () => navigateTo('/dashboard/staff') },
           { icon: Settings, label: 'System Settings', action: () => navigateTo('/dashboard/settings') },
-          { icon: FileText, label: 'Generate Reports', action: () => toast({ title: 'Report generation opened' }) },
+          { icon: FileText, label: 'Generate Reports', action: () => navigateTo('/dashboard/reports') },
           { icon: Bell, label: 'Send Announcements', action: () => toast({ title: 'Announcement system opened' }) }
         ];
       default:
@@ -47,7 +47,7 @@ const QuickActions = () => {
           { icon: Calendar, label: 'View Calendar', action: () => navigateTo('/dashboard/calendar') },
           { icon: Settings, label: 'Settings', action: () => navigateTo('/dashboard/settings') },
           { icon: Bell, label: 'Notifications', action: () => navigateTo('/dashboard/notifications') },
-          { icon: FileText, label: 'View Reports', action: () => toast({ title: 'Reports opened' }) }
+          { icon: FileText, label: 'View Reports', action: () => navigateTo('/dashboard/reports') }
         ];
     }
   };

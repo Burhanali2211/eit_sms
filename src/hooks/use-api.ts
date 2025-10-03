@@ -1,4 +1,3 @@
-
 /**
  * React hooks for API operations
  */
@@ -30,7 +29,7 @@ export function useApi<T>(
     setError(null);
 
     try {
-      console.log('Executing API call...');
+      
       const response = await apiCall();
       
       if (response.error) {
@@ -48,7 +47,6 @@ export function useApi<T>(
       
       // Retry logic
       if (options.retryCount && retryAttempt < options.retryCount) {
-        console.log(`Retrying API call... (${retryAttempt + 1}/${options.retryCount})`);
         setRetryAttempt(prev => prev + 1);
         setTimeout(() => {
           execute(false);

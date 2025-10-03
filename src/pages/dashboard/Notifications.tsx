@@ -1,31 +1,58 @@
-
 import { useState } from "react";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Bell } from "lucide-react";
-import { mockNotifications } from "@/utils/mockData";
+import { useDatabaseTable } from "@/hooks/database/use-database-table";
 import { Notification } from "@/types/dashboard";
 import { Checkbox } from "@/components/ui/checkbox";
+import { toast } from "@/hooks/use-toast";
 
 const Notifications = () => {
-  const [notifications, setNotifications] = useState<Notification[]>(mockNotifications);
+  const {
+    data: notifications,
+    update: updateNotification,
+    isLoading
+  } = useDatabaseTable<Notification>(
+    'notifications',
+    [], // Empty array instead of mock data
+    { orderBy: { column: 'created_at', ascending: false } }
+  );
   
-  const markAsRead = (id: string) => {
-    setNotifications(prev => 
-      prev.map(notification => 
-        notification.id === id 
-          ? { ...notification, read: true } 
-          : notification
-      )
-    );
+  const markAsRead = async (id: string) => {
+    try {
+      await updateNotification(id, { read: true });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to mark notification as read.",
+        variant: "destructive",
+      });
+    }
   };
   
-  const markAllAsRead = () => {
-    setNotifications(prev => 
-      prev.map(notification => ({ ...notification, read: true }))
-    );
+  const markAllAsRead = async () => {
+    try {
+      // Update all notifications to mark as read
+      const unreadNotifications = notifications.filter(n => !n.read);
+      await Promise.all(
+        unreadNotifications.map(notification => 
+          updateNotification(notification.id, { read: true })
+        )
+      );
+      
+      toast({
+        title: "Success",
+        description: "All notifications marked as read.",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to mark all notifications as read.",
+        variant: "destructive",
+      });
+    }
   };
 
   const unreadCount = notifications.filter(n => !n.read).length;
@@ -53,7 +80,12 @@ const Notifications = () => {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {notifications.length === 0 ? (
+              {isLoading ? (
+                <div className="text-center py-8">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 mx-auto"></div>
+                  <p className="mt-2">Loading notifications...</p>
+                </div>
+              ) : notifications.length === 0 ? (
                 <div className="text-center py-8">
                   <Bell className="h-12 w-12 text-gray-400 mx-auto mb-4" />
                   <h3 className="font-medium text-lg">No notifications</h3>

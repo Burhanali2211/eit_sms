@@ -9,10 +9,7 @@
 // Create a comprehensive mock for browser environments
 export const createPgPolyfills = () => {
   // Check if we're in a browser environment
-  if (typeof window !== 'undefined') {
-    console.log('Setting up PostgreSQL browser polyfills');
-    
-    // Create a global process object if it doesn't exist
+  if (typeof window !== 'undefined') {    // Create a global process object if it doesn't exist
     if (typeof window.process === 'undefined') {
       (window as any).process = {
         env: {},
@@ -24,10 +21,7 @@ export const createPgPolyfills = () => {
     
     // Mock require function
     if (typeof window.require === 'undefined') {
-      (window as any).require = function mockRequire(module: string) {
-        console.warn(`Mock require called for module: ${module}`);
-        
-        // Return empty mock objects for common Node.js modules
+      (window as any).require = function mockRequire(module: string) {        // Return empty mock objects for common Node.js modules
         switch (module) {
           case 'net':
             return {
@@ -76,7 +70,7 @@ export const createPgPolyfills = () => {
               }
             };
           default:
-            console.error(`Unsupported module requested: ${module}`);
+            
             return {};
         }
       };
@@ -95,7 +89,7 @@ export const createPgPolyfills = () => {
     const originalDynamicImport = (window as any).import || Function.prototype;
     (window as any).import = function(specifier: string) {
       if (specifier === 'cloudflare:sockets') {
-        console.log('Providing mock for cloudflare:sockets');
+        
         return Promise.resolve((window as any).cloudflareSocketsModule);
       }
       return originalDynamicImport.apply(this, arguments);

@@ -42,10 +42,7 @@ export async function browserFetchData<T>(
   tableName: string, 
   defaultValue: T, 
   options: any = {}
-): Promise<T> {
-  console.log(`[Browser Fallback] Fetching data from ${tableName}`, options);
-  
-  try {
+): Promise<T> {  try {
     const mockData = getMockData(tableName);
     
     // Handle filtering if provided
@@ -74,7 +71,7 @@ export async function browserFetchData<T>(
     // Return all data
     return mockData as unknown as T;
   } catch (error) {
-    console.error('Error in browser fetch fallback:', error);
+    
     toast({
       title: 'Data fetch error',
       description: 'Could not fetch data in browser environment',
@@ -89,7 +86,7 @@ export const browserFallbackOperations = {
   fetchData: browserFetchData,
   fetchFromView: browserFetchData,
   insertData: async <T>(tableName: string, data: any): Promise<T> => {
-    console.log(`[Browser Fallback] Inserting data into ${tableName}`, data);
+    
     const mockData = getMockData(tableName);
     const newItem = { id: `mock-${Date.now()}`, ...data };
     mockData.push(newItem);
@@ -102,7 +99,7 @@ export const browserFallbackOperations = {
     return newItem as unknown as T;
   },
   updateData: async <T>(tableName: string, id: string, data: any): Promise<T> => {
-    console.log(`[Browser Fallback] Updating data in ${tableName}`, { id, data });
+    
     const mockData = getMockData(tableName);
     const index = mockData.findIndex(item => item.id === id);
     if (index >= 0) {
@@ -118,7 +115,7 @@ export const browserFallbackOperations = {
     return data as unknown as T;  // Return original data as fallback
   },
   deleteData: async (tableName: string, id: string): Promise<boolean> => {
-    console.log(`[Browser Fallback] Deleting data from ${tableName}`, { id });
+    
     const mockData = getMockData(tableName);
     const index = mockData.findIndex(item => item.id === id);
     if (index >= 0) {

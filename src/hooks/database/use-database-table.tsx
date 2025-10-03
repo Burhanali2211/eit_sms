@@ -39,7 +39,7 @@ export function useDatabaseTable<T extends { id: string }>(
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err : new Error('Unknown error occurred'));
-      console.error(`Error fetching data from ${tableName}:`, err);
+      
       // In case of error, keep the previous data or use default
       if (data.length === 0) {
         setData(defaultValue);
@@ -76,7 +76,7 @@ export function useDatabaseTable<T extends { id: string }>(
       }
       throw new Error('Failed to create record');
     } catch (err) {
-      console.error('Error creating record:', err);
+      
       toast({
         title: 'Error',
         description: 'Failed to create record',
@@ -101,7 +101,7 @@ export function useDatabaseTable<T extends { id: string }>(
       }
       throw new Error('Failed to update record');
     } catch (err) {
-      console.error('Error updating record:', err);
+      
       toast({
         title: 'Error',
         description: 'Failed to update record',
@@ -126,7 +126,7 @@ export function useDatabaseTable<T extends { id: string }>(
       }
       throw new Error('Failed to delete record');
     } catch (err) {
-      console.error('Error deleting record:', err);
+      
       toast({
         title: 'Error',
         description: 'Failed to delete record',

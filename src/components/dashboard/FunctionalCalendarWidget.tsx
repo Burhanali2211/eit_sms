@@ -7,22 +7,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Calendar, Clock, MapPin, Users, Plus, Edit, Trash2 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { apiClient } from "@/utils/api/client";
 import { useAuth } from "@/contexts/AuthContext";
-
-interface CalendarEvent {
-  id: string;
-  title: string;
-  description: string;
-  start_date: string;
-  end_date: string;
-  location?: string;
-  event_type: string;
-  is_public: boolean;
-  created_by: string;
-}
+import { CalendarEvent } from "@/types/calendar";
 
 const FunctionalCalendarWidget = () => {
   const { user } = useAuth();
@@ -54,7 +44,7 @@ const FunctionalCalendarWidget = () => {
       }
       setEvents((response.data as CalendarEvent[]) || []);
     } catch (error) {
-      console.error('Error fetching events:', error);
+      
       toast({
         title: 'Error',
         description: 'Failed to load events',
@@ -153,12 +143,12 @@ const FunctionalCalendarWidget = () => {
     setEditingEvent(event);
     setFormData({
       title: event.title,
-      description: event.description,
+      description: event.description || '',
       start_date: event.start_date.split('T')[0],
       end_date: event.end_date.split('T')[0],
       location: event.location || '',
-      event_type: event.event_type,
-      is_public: event.is_public
+      event_type: event.event_type || 'event',
+      is_public: event.is_public !== undefined ? event.is_public : true
     });
   };
 
@@ -227,7 +217,7 @@ const FunctionalCalendarWidget = () => {
                     <Label htmlFor="start_date">Start Date</Label>
                     <Input
                       id="start_date"
-                      type="date"
+                      type="datetime-local"
                       value={formData.start_date}
                       onChange={(e) => setFormData({...formData, start_date: e.target.value})}
                     />
@@ -236,7 +226,7 @@ const FunctionalCalendarWidget = () => {
                     <Label htmlFor="end_date">End Date</Label>
                     <Input
                       id="end_date"
-                      type="date"
+                      type="datetime-local"
                       value={formData.end_date}
                       onChange={(e) => setFormData({...formData, end_date: e.target.value})}
                     />
@@ -263,6 +253,14 @@ const FunctionalCalendarWidget = () => {
                       <SelectItem value="deadline">Deadline</SelectItem>
                     </SelectContent>
                   </Select>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="is_public"
+                    checked={formData.is_public}
+                    onCheckedChange={(checked) => setFormData({...formData, is_public: checked as boolean})}
+                  />
+                  <Label htmlFor="is_public">Public Event</Label>
                 </div>
                 <Button onClick={handleCreateEvent} className="w-full">
                   Create Event
@@ -294,8 +292,8 @@ const FunctionalCalendarWidget = () => {
                   <div className="flex items-start justify-between">
                     <h4 className="text-sm font-medium">{event.title}</h4>
                     <div className="flex items-center gap-1">
-                      <Badge variant="outline" className={getEventColor(event.event_type)}>
-                        {event.event_type}
+                      <Badge variant="outline" className={getEventColor(event.event_type || 'event')}>
+                        {event.event_type || 'event'}
                       </Badge>
                       {user?.id === event.created_by && (
                         <div className="flex gap-1">
@@ -327,12 +325,24 @@ const FunctionalCalendarWidget = () => {
                       <Calendar className="h-3 w-3" />
                       {formatDate(event.start_date)}
                     </div>
+                    <div className="flex items-center gap-1">
+                      <Clock className="h-3 w-3" />
+                      {new Date(event.start_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </div>
                   </div>
                   
                   {event.location && (
                     <div className="flex items-center gap-1 mt-1 text-xs text-muted-foreground">
                       <MapPin className="h-3 w-3" />
                       {event.location}
+                    </div>
+                  )}
+                  
+                  {!event.is_public && (
+                    <div className="mt-1">
+                      <Badge variant="secondary" className="text-xs">
+                        Private
+                      </Badge>
                     </div>
                   )}
                 </div>
@@ -370,7 +380,7 @@ const FunctionalCalendarWidget = () => {
                   <Label htmlFor="edit-start-date">Start Date</Label>
                   <Input
                     id="edit-start-date"
-                    type="date"
+                    type="datetime-local"
                     value={formData.start_date}
                     onChange={(e) => setFormData({...formData, start_date: e.target.value})}
                   />
@@ -379,7 +389,7 @@ const FunctionalCalendarWidget = () => {
                   <Label htmlFor="edit-end-date">End Date</Label>
                   <Input
                     id="edit-end-date"
-                    type="date"
+                    type="datetime-local"
                     value={formData.end_date}
                     onChange={(e) => setFormData({...formData, end_date: e.target.value})}
                   />
@@ -392,6 +402,14 @@ const FunctionalCalendarWidget = () => {
                   value={formData.location}
                   onChange={(e) => setFormData({...formData, location: e.target.value})}
                 />
+              </div>
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="edit-is-public"
+                  checked={formData.is_public}
+                  onCheckedChange={(checked) => setFormData({...formData, is_public: checked as boolean})}
+                />
+                <Label htmlFor="edit-is-public">Public Event</Label>
               </div>
               <Button onClick={handleUpdateEvent} className="w-full">
                 Update Event

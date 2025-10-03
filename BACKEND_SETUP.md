@@ -26,7 +26,7 @@ This guide will help you set up the EduSync backend API server with PostgreSQL d
    psql -d edusync -f ../sql/complete_schema.sql
    
    # Add sample data (optional)
-   psql -d edusync -f ../sql/sample_data.sql
+   psql -d edusync -f ../sql/02_insert_sample_data.sql
    ```
 
 3. **Environment Configuration**

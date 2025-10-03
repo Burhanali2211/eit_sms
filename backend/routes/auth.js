@@ -1,4 +1,3 @@
-
 /**
  * Authentication routes
  */
@@ -46,17 +45,21 @@ router.post('/login', async (req, res) => {
       { expiresIn: '24h' }
     );
     
-    // Return user data without password
-    const { password_hash, ...userData } = user;
+    // Return user data without password and with combined name field
+    const { password_hash, first_name, last_name, ...userData } = user;
+    const userResponse = {
+      ...userData,
+      name: `${first_name} ${last_name}`.trim()
+    };
     
     res.json({
-      user: userData,
+      user: userResponse,
       token,
       message: 'Login successful'
     });
     
   } catch (err) {
-    console.error('Login error:', err);
+    
     res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -65,6 +68,11 @@ router.post('/login', async (req, res) => {
 router.post('/register', async (req, res) => {
   try {
     const { email, password, name, role = 'student' } = req.body;
+    
+    // Split name into first and last name
+    const nameParts = name ? name.trim().split(' ') : ['', ''];
+    const first_name = nameParts[0] || '';
+    const last_name = nameParts.slice(1).join(' ') || '';
     
     // Check if user exists
     const existingUser = await pool.query('SELECT id FROM users WHERE email = $1', [email]);
@@ -78,18 +86,24 @@ router.post('/register', async (req, res) => {
     
     // Create user
     const result = await pool.query(`
-      INSERT INTO users (email, password_hash, name, role)
-      VALUES ($1, $2, $3, $4)
-      RETURNING id, email, name, role, status, created_at
-    `, [email, password_hash, name, role]);
+      INSERT INTO users (email, password_hash, first_name, last_name, role)
+      VALUES ($1, $2, $3, $4, $5)
+      RETURNING id, email, first_name, last_name, role, status, created_at
+    `, [email, password_hash, first_name, last_name, role]);
+    
+    // Return user with combined name field
+    const user = {
+      ...result.rows[0],
+      name: `${result.rows[0].first_name} ${result.rows[0].last_name}`.trim()
+    };
     
     res.status(201).json({
-      user: result.rows[0],
+      user,
       message: 'User created successfully'
     });
     
   } catch (err) {
-    console.error('Registration error:', err);
+    
     res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -102,7 +116,7 @@ router.post('/verify', async (req, res) => {
     const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your_jwt_secret_here');
     
     const result = await pool.query(
-      'SELECT id, email, name, role, status FROM users WHERE id = $1',
+      'SELECT id, email, first_name, last_name, role, status FROM users WHERE id = $1',
       [decoded.userId]
     );
     
@@ -110,7 +124,13 @@ router.post('/verify', async (req, res) => {
       return res.status(401).json({ error: 'Invalid token' });
     }
     
-    res.json({ user: result.rows[0] });
+    // Return user with combined name field
+    const user = {
+      ...result.rows[0],
+      name: `${result.rows[0].first_name} ${result.rows[0].last_name}`.trim()
+    };
+    
+    res.json({ user });
     
   } catch (err) {
     res.status(401).json({ error: 'Invalid token' });

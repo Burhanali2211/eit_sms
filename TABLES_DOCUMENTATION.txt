@@ -91,7 +91,7 @@ INDEXES AND PERFORMANCE:
 
 SETUP INSTRUCTIONS:
 1. Run complete_schema.sql to create all tables
-2. Run sample_data.sql to populate with demo data
+2. Run 02_insert_sample_data.sql to populate with demo data
 3. Configure your application database connection
 4. Update .env file with your PostgreSQL credentials
 

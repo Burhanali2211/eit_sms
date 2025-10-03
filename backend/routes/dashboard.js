@@ -45,7 +45,7 @@ router.get('/stats/:role/:userId?', async (req, res) => {
     
     res.json(result.rows);
   } catch (err) {
-    console.error('Error fetching dashboard stats:', err);
+    
     res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -55,15 +55,17 @@ router.get('/notifications/:userId', async (req, res) => {
   try {
     const { userId } = req.params;
     const result = await pool.query(`
-      SELECT * FROM notifications 
-      WHERE user_id = $1 
-      ORDER BY created_at DESC 
+      SELECT n.*, un.is_read, un.read_at 
+      FROM notifications n
+      JOIN user_notifications un ON n.id = un.notification_id
+      WHERE un.user_id = $1 
+      ORDER BY n.created_at DESC 
       LIMIT 10
     `, [userId]);
     
     res.json(result.rows);
   } catch (err) {
-    console.error('Error fetching notifications:', err);
+    
     res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -81,7 +83,7 @@ router.get('/events/:userId', async (req, res) => {
     
     res.json(result.rows);
   } catch (err) {
-    console.error('Error fetching events:', err);
+    
     res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -103,7 +105,7 @@ router.put('/notifications/:notificationId/read', async (req, res) => {
     
     res.json(result.rows[0]);
   } catch (err) {
-    console.error('Error marking notification as read:', err);
+    
     res.status(500).json({ error: 'Internal server error' });
   }
 });

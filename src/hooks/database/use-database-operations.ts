@@ -24,11 +24,7 @@ export function useDatabaseOperations<T>(tableName: string) {
         INSERT INTO ${tableName} (${keys.join(', ')})
         VALUES (${placeholders})
         RETURNING *
-      `;
-      
-      console.log('Executing SQL insert:', query, values);
-      
-      const result = await pgPool.query(query, values);
+      `;      const result = await pgPool.query(query, values);
       
       if (result && result.rows && result.rows.length > 0) {
         const newItem = result.rows[0] as T;
@@ -42,7 +38,7 @@ export function useDatabaseOperations<T>(tableName: string) {
         throw new Error('Insert operation did not return data');
       }
     } catch (err: any) {
-      console.error(`Error inserting into ${tableName}:`, err);
+      
       toast({
         title: 'Error',
         description: 'Failed to add record',
@@ -69,11 +65,7 @@ export function useDatabaseOperations<T>(tableName: string) {
         SET ${setClause}
         WHERE id = $${values.length + 1}
         RETURNING *
-      `;
-      
-      console.log('Executing SQL update:', query, [...values, id]);
-      
-      const result = await pgPool.query(query, [...values, id]);
+      `;      const result = await pgPool.query(query, [...values, id]);
       
       if (result && result.rows && result.rows.length > 0) {
         const updatedItem = result.rows[0] as T;
@@ -87,7 +79,7 @@ export function useDatabaseOperations<T>(tableName: string) {
         throw new Error('Update operation did not return data');
       }
     } catch (err: any) {
-      console.error(`Error updating in ${tableName}:`, err);
+      
       toast({
         title: 'Error',
         description: 'Failed to update record',
@@ -109,11 +101,7 @@ export function useDatabaseOperations<T>(tableName: string) {
         DELETE FROM ${tableName}
         WHERE id = $1
         RETURNING id
-      `;
-      
-      console.log('Executing SQL delete:', query, [id]);
-      
-      const result = await pgPool.query(query, [id]);
+      `;      const result = await pgPool.query(query, [id]);
       
       if (result && result.rows && result.rows.length > 0) {
         toast({
@@ -125,7 +113,7 @@ export function useDatabaseOperations<T>(tableName: string) {
         throw new Error('No record found to delete');
       }
     } catch (err: any) {
-      console.error(`Error deleting from ${tableName}:`, err);
+      
       toast({
         title: 'Error',
         description: 'Failed to delete record',

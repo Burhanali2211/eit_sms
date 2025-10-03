@@ -1,19 +1,20 @@
-
 import { useState, useEffect } from "react";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { ChevronLeft, ChevronRight, Plus, X, Edit, Calendar as CalendarIcon, Clock, MapPin } from "lucide-react";
 import { CalendarEvent } from "@/types/calendar";
-import { useDatabaseTable } from "@/hooks/database/use-database-table";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "@/hooks/use-toast";
-import { mockCalendarEvents } from "@/utils/mockData";
+import { apiClient } from "@/utils/api/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const Calendar = () => {
   // State for managing date and UI
@@ -21,29 +22,41 @@ const Calendar = () => {
   const [isAddEventOpen, setIsAddEventOpen] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
   const [isViewEventOpen, setIsViewEventOpen] = useState(false);
+  const [editingEventId, setEditingEventId] = useState<string | null>(null);
   
   // Form state for new event
   const [newEvent, setNewEvent] = useState<Partial<CalendarEvent>>({
     title: "",
     description: "",
-    date: new Date().toISOString().split('T')[0],
-    time: "",
+    start_date: new Date().toISOString().slice(0, 16),
+    end_date: new Date(Date.now() + 3600000).toISOString().slice(0, 16), // 1 hour later
     location: "",
-    allDay: false
+    event_type: "event",
+    is_public: true
   });
 
-  // Use our database hook to get and manage events
-  const {
-    data: events,
-    isLoading,
-    create: createEvent,
-    update: updateEvent,
-    remove: deleteEvent
-  } = useDatabaseTable<CalendarEvent>(
-    'calendar_events',
-    mockCalendarEvents, // Fallback mock data
-    { orderBy: { column: 'date', ascending: true } }
-  );
+  const [events, setEvents] = useState<CalendarEvent[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  
+  // Fetch events from API
+  const fetchEvents = async () => {
+    setIsLoading(true);
+    try {
+      const response = await apiClient.getCalendarEvents();
+      if (response.error) {
+        throw new Error(response.error);
+      }
+      setEvents((response.data as CalendarEvent[]) || []);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to load events. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
   
   // Get day names for the calendar header
   const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -77,13 +90,13 @@ const Calendar = () => {
   // Check if a day has events
   const getEventsForDay = (day: number) => {
     const targetDate = new Date(year, currentMonth.getMonth(), day);
-    const formattedDate = targetDate.toISOString().split('T')[0]; // YYYY-MM-DD
     
     return events.filter(event => {
-      const eventDate = new Date(event.date);
-      return eventDate.getFullYear() === targetDate.getFullYear() &&
-             eventDate.getMonth() === targetDate.getMonth() &&
-             eventDate.getDate() === targetDate.getDate();
+      const eventStartDate = new Date(event.start_date);
+      const eventEndDate = new Date(event.end_date);
+      
+      // Check if the target date falls within the event's date range
+      return targetDate >= eventStartDate && targetDate <= eventEndDate;
     });
   };
 
@@ -104,57 +117,114 @@ const Calendar = () => {
   };
 
   const handleCheckboxChange = (checked: boolean) => {
-    setNewEvent(prev => ({ ...prev, allDay: checked }));
+    setNewEvent(prev => ({ ...prev, is_public: checked }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
     try {
-      // Format the date properly
+      // Format the data to match backend expectations
       const eventToSave = {
-        ...newEvent,
-        id: `event-${Date.now()}`, // Generate a temporary ID
-        date: new Date(newEvent.date || '').toISOString(),
+        title: newEvent.title,
+        description: newEvent.description,
+        start_date: newEvent.start_date,
+        end_date: newEvent.end_date,
+        location: newEvent.location,
+        event_type: newEvent.event_type,
+        is_public: newEvent.is_public !== undefined ? newEvent.is_public : true
       };
       
-      await createEvent(eventToSave as CalendarEvent);
-      
-      toast({
-        title: "Event Created",
-        description: "Your event has been added to the calendar.",
-      });
+      let response;
+      if (editingEventId) {
+        // Update existing event
+        response = await apiClient.updateEvent(editingEventId, eventToSave);
+        if (response.error) {
+          throw new Error(response.error);
+        }
+        toast({
+          title: "Event Updated",
+          description: "Your event has been updated.",
+        });
+      } else {
+        // Create new event
+        response = await apiClient.createEvent(eventToSave);
+        if (response.error) {
+          throw new Error(response.error);
+        }
+        toast({
+          title: "Event Created",
+          description: "Your event has been added to the calendar.",
+        });
+      }
       
       // Reset form and close dialog
       setNewEvent({
         title: "",
         description: "",
-        date: new Date().toISOString().split('T')[0],
-        time: "",
+        start_date: new Date().toISOString().slice(0, 16),
+        end_date: new Date(Date.now() + 3600000).toISOString().slice(0, 16),
         location: "",
-        allDay: false
+        event_type: "event",
+        is_public: true
       });
+      setEditingEventId(null);
       setIsAddEventOpen(false);
+      
+      // Refresh events
+      fetchEvents();
     } catch (error) {
-      console.error("Failed to create event:", error);
       toast({
         title: "Error",
-        description: "Failed to create event. Please try again.",
+        description: `Failed to ${editingEventId ? 'update' : 'create'} event. Please try again.`,
         variant: "destructive",
       });
     }
   };
-
-  const handleViewEvent = (event: CalendarEvent) => {
+  
+  // Function to handle edit button click
+  const handleEditClick = (event: CalendarEvent) => {
     setSelectedEvent(event);
-    setIsViewEventOpen(true);
+    setEditingEventId(event.id);
+    setNewEvent({
+      title: event.title || '',
+      description: event.description || '',
+      start_date: event.start_date ? event.start_date.slice(0, 16) : new Date().toISOString().slice(0, 16),
+      end_date: event.end_date ? event.end_date.slice(0, 16) : new Date(Date.now() + 3600000).toISOString().slice(0, 16),
+      location: event.location || '',
+      event_type: event.event_type || 'event',
+      is_public: event.is_public !== undefined ? event.is_public : true
+    });
+    setIsViewEventOpen(false);
+    setIsAddEventOpen(true);
   };
-
-  const handleDeleteEvent = async () => {
+  
+  // Function to reset the form when dialog is closed
+  const handleDialogClose = (open: boolean) => {
+    if (!open) {
+      setEditingEventId(null);
+      setNewEvent({
+        title: "",
+        description: "",
+        start_date: new Date().toISOString().slice(0, 16),
+        end_date: new Date(Date.now() + 3600000).toISOString().slice(0, 16),
+        location: "",
+        event_type: "event",
+        is_public: true
+      });
+    }
+    setIsAddEventOpen(open);
+  };
+  
+  // Function to handle delete button click
+  const handleDeleteClick = async () => {
     if (!selectedEvent) return;
     
     try {
-      await deleteEvent(selectedEvent.id);
+      const response = await apiClient.deleteEvent(selectedEvent.id);
+      if (response.error) {
+        throw new Error(response.error);
+      }
       
       toast({
         title: "Event Deleted",
@@ -163,8 +233,10 @@ const Calendar = () => {
       
       setSelectedEvent(null);
       setIsViewEventOpen(false);
+      
+      // Refresh events
+      fetchEvents();
     } catch (error) {
-      console.error("Failed to delete event:", error);
       toast({
         title: "Error",
         description: "Failed to delete event. Please try again.",
@@ -172,6 +244,44 @@ const Calendar = () => {
       });
     }
   };
+
+  // Get event color based on type
+  const getEventColor = (type: string = 'event') => {
+    switch (type) {
+      case 'class': return '#3b82f6'; // blue
+      case 'meeting': return '#10b981'; // green
+      case 'deadline': return '#ef4444'; // red
+      case 'event': return '#8b5cf6'; // purple
+      default: return '#6366f1'; // indigo
+    }
+  };
+
+  // Format date for display
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    const today = new Date();
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+
+    if (date.toDateString() === today.toDateString()) return 'Today';
+    if (date.toDateString() === tomorrow.toDateString()) return 'Tomorrow';
+    
+    return date.toLocaleDateString('en-US', { 
+      weekday: 'short', 
+      month: 'short', 
+      day: 'numeric' 
+    });
+  };
+
+  const handleViewEvent = (event: CalendarEvent) => {
+    setSelectedEvent(event);
+    setIsViewEventOpen(true);
+  };
+
+  // Fetch events when component mounts or user changes
+  useEffect(() => {
+    fetchEvents();
+  }, []);
 
   return (
     <DashboardLayout>
@@ -231,12 +341,20 @@ const Calendar = () => {
                             {dayEvents.map((event) => (
                               <div 
                                 key={event.id} 
-                                className={`text-xs p-1 mb-1 text-white rounded truncate cursor-pointer`}
-                                style={{ backgroundColor: event.color || '#4f46e5' }}
+                                className="flex items-start text-xs mb-1 cursor-pointer"
                                 onClick={() => handleViewEvent(event)}
-                                title={event.title}
+                                title={`${event.title} (${event.event_type})`}
                               >
-                                {event.title}
+                                <div 
+                                  className="w-2 h-2 rounded-full mt-1.5 mr-1 flex-shrink-0"
+                                  style={{ backgroundColor: event.color || getEventColor(event.event_type) }}
+                                />
+                                <div 
+                                  className="p-1 text-white rounded truncate flex-grow"
+                                  style={{ backgroundColor: event.color || getEventColor(event.event_type) }}
+                                >
+                                  {event.title}
+                                </div>
                               </div>
                             ))}
                           </div>
@@ -264,7 +382,7 @@ const Calendar = () => {
                     </DialogTrigger>
                     <DialogContent className="sm:max-w-[425px]">
                       <DialogHeader>
-                        <DialogTitle>Add New Event</DialogTitle>
+                        <DialogTitle>{editingEventId ? 'Edit Event' : 'Add New Event'}</DialogTitle>
                       </DialogHeader>
                       <form onSubmit={handleSubmit}>
                         <div className="grid gap-4 py-4">
@@ -280,52 +398,22 @@ const Calendar = () => {
                           </div>
                           
                           <div className="grid gap-2">
-                            <Label htmlFor="date">Date</Label>
-                            <Input
-                              id="date"
-                              name="date"
-                              type="date"
-                              value={newEvent.date?.toString().split('T')[0]}
-                              onChange={handleInputChange}
-                              required
-                            />
-                          </div>
-                          
-                          <div className="flex items-center space-x-2">
-                            <Checkbox
-                              id="allDay"
-                              checked={newEvent.allDay}
-                              onCheckedChange={handleCheckboxChange}
-                            />
-                            <label
-                              htmlFor="allDay"
-                              className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                            <Label htmlFor="event_type">Event Type</Label>
+                            <Select 
+                              name="event_type"
+                              value={newEvent.event_type}
+                              onValueChange={(value) => setNewEvent(prev => ({ ...prev, event_type: value }))}
                             >
-                              All-day event
-                            </label>
-                          </div>
-                          
-                          {!newEvent.allDay && (
-                            <div className="grid gap-2">
-                              <Label htmlFor="time">Time</Label>
-                              <Input
-                                id="time"
-                                name="time"
-                                type="time"
-                                value={newEvent.time}
-                                onChange={handleInputChange}
-                              />
-                            </div>
-                          )}
-                          
-                          <div className="grid gap-2">
-                            <Label htmlFor="location">Location</Label>
-                            <Input
-                              id="location"
-                              name="location"
-                              value={newEvent.location}
-                              onChange={handleInputChange}
-                            />
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select event type" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="event">Event</SelectItem>
+                                <SelectItem value="class">Class</SelectItem>
+                                <SelectItem value="meeting">Meeting</SelectItem>
+                                <SelectItem value="deadline">Deadline</SelectItem>
+                              </SelectContent>
+                            </Select>
                           </div>
                           
                           <div className="grid gap-2">
@@ -337,10 +425,53 @@ const Calendar = () => {
                               onChange={handleInputChange}
                             />
                           </div>
+                          
+                          <div className="grid grid-cols-2 gap-4">
+                            <div className="grid gap-2">
+                              <Label htmlFor="start_date">Start Date & Time</Label>
+                              <Input
+                                id="start_date"
+                                name="start_date"
+                                type="datetime-local"
+                                value={newEvent.start_date}
+                                onChange={handleInputChange}
+                                required
+                              />
+                            </div>
+                            <div className="grid gap-2">
+                              <Label htmlFor="end_date">End Date & Time</Label>
+                              <Input
+                                id="end_date"
+                                name="end_date"
+                                type="datetime-local"
+                                value={newEvent.end_date}
+                                onChange={handleInputChange}
+                                required
+                              />
+                            </div>
+                          </div>
+                          
+                          <div className="grid gap-2">
+                            <Label htmlFor="location">Location</Label>
+                            <Input
+                              id="location"
+                              name="location"
+                              value={newEvent.location}
+                              onChange={handleInputChange}
+                            />
+                          </div>
+                          
+                          <div className="flex items-center space-x-2">
+                            <Checkbox
+                              id="is_public"
+                              checked={newEvent.is_public}
+                              onCheckedChange={handleCheckboxChange}
+                            />
+                            <Label htmlFor="is_public">Public Event</Label>
+                          </div>
                         </div>
-                        
                         <DialogFooter>
-                          <Button type="submit">Save Event</Button>
+                          <Button type="submit">{editingEventId ? 'Update' : 'Create'} Event</Button>
                         </DialogFooter>
                       </form>
                     </DialogContent>
@@ -348,95 +479,174 @@ const Calendar = () => {
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="space-y-4">
-                  {isLoading ? (
-                    <p className="text-center text-muted-foreground">Loading events...</p>
-                  ) : events.length === 0 ? (
-                    <p className="text-center text-muted-foreground">No upcoming events</p>
-                  ) : (
-                    events
-                      .filter(event => {
-                        const eventDate = new Date(event.date);
-                        const today = new Date();
-                        return eventDate >= today;
-                      })
-                      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
-                      .slice(0, 5) // Show only the next 5 events
-                      .map((event) => (
-                        <div
-                          key={event.id}
-                          className="p-3 border rounded-md hover:bg-gray-50 transition-colors cursor-pointer"
+                {isLoading ? (
+                  <div className="text-center py-4 text-muted-foreground">
+                    Loading events...
+                  </div>
+                ) : events.length === 0 ? (
+                  <div className="text-center py-8 text-muted-foreground">
+                    <p>No upcoming events</p>
+                    <Button 
+                      variant="outline" 
+                      className="mt-4"
+                      onClick={() => setIsAddEventOpen(true)}
+                    >
+                      <Plus className="h-4 w-4 mr-2" />
+                      Create your first event
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="space-y-4 max-h-[calc(100vh-200px)] overflow-y-auto">
+                    {events
+                      .filter(event => new Date(event.start_date) >= new Date())
+                      .sort((a, b) => new Date(a.start_date).getTime() - new Date(b.start_date).getTime())
+                      .slice(0, 10)
+                      .map(event => (
+                        <div 
+                          key={event.id} 
+                          className="p-3 border rounded-lg cursor-pointer hover:bg-gray-50 transition-colors"
                           onClick={() => handleViewEvent(event)}
                         >
-                          <h3 className="font-medium">{event.title}</h3>
-                          <div className="flex justify-between text-sm text-muted-foreground mt-1">
-                            <span>{new Date(event.date).toLocaleDateString()}</span>
-                            <span>{event.time || 'All day'}</span>
+                          <div className="flex justify-between items-start">
+                            <h3 className="font-medium text-sm">{event.title}</h3>
+                            <Badge 
+                              variant="secondary" 
+                              style={{ backgroundColor: getEventColor(event.event_type) }}
+                              className="text-white"
+                            >
+                              {event.event_type}
+                            </Badge>
+                          </div>
+                          <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground">
+                            <CalendarIcon className="h-3 w-3" />
+                            <span>{formatDate(event.start_date)}</span>
+                            <Clock className="h-3 w-3 ml-2" />
+                            <span>{new Date(event.start_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                           </div>
                           {event.location && (
-                            <div className="text-xs text-muted-foreground mt-1">
-                              📍 {event.location}
+                            <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
+                              <MapPin className="h-3 w-3" />
+                              <span>{event.location}</span>
+                            </div>
+                          )}
+                          {!event.is_public && (
+                            <div className="mt-2">
+                              <Badge variant="outline" className="text-xs">
+                                Private
+                              </Badge>
                             </div>
                           )}
                         </div>
                       ))
-                  )}
-                </div>
+                    }
+                  </div>
+                )}
               </CardContent>
             </Card>
           </div>
         </div>
-      </div>
-
-      {/* View Event Dialog */}
-      <Dialog open={isViewEventOpen} onOpenChange={setIsViewEventOpen}>
-        <DialogContent className="sm:max-w-[425px]">
-          <DialogHeader>
-            <DialogTitle className="flex justify-between items-center">
-              <span>{selectedEvent?.title}</span>
-              <Button
-                variant="ghost" 
-                size="icon"
-                className="h-6 w-6 rounded-full"
-                onClick={handleDeleteEvent}
-              >
-                <X className="h-4 w-4" />
-              </Button>
-            </DialogTitle>
-          </DialogHeader>
-          
-          <div className="py-4">
-            <div className="space-y-4">
-              <div>
-                <h4 className="text-sm font-medium text-muted-foreground">Date & Time</h4>
-                <p>
-                  {selectedEvent && new Date(selectedEvent.date).toLocaleDateString()}
-                  {selectedEvent?.time && !selectedEvent?.allDay && ` at ${selectedEvent.time}`}
-                  {selectedEvent?.allDay && ' (All day)'}
-                </p>
-              </div>
-              
-              {selectedEvent?.location && (
-                <div>
-                  <h4 className="text-sm font-medium text-muted-foreground">Location</h4>
-                  <p>{selectedEvent.location}</p>
+        
+        {/* Event View Dialog */}
+        <Dialog open={isViewEventOpen} onOpenChange={setIsViewEventOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle className="flex items-center justify-between">
+                <span>{selectedEvent?.title}</span>
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="ghost" 
+                    size="icon"
+                    className="h-6 w-6 rounded-full"
+                    onClick={() => {
+                      setNewEvent({
+                        title: selectedEvent?.title || '',
+                        description: selectedEvent?.description || '',
+                        start_date: selectedEvent?.start_date ? selectedEvent.start_date.slice(0, 16) : new Date().toISOString().slice(0, 16),
+                        end_date: selectedEvent?.end_date ? selectedEvent.end_date.slice(0, 16) : new Date(Date.now() + 3600000).toISOString().slice(0, 16),
+                        location: selectedEvent?.location || '',
+                        event_type: selectedEvent?.event_type || 'event',
+                        is_public: selectedEvent?.is_public !== undefined ? selectedEvent.is_public : true
+                      });
+                      setEditingEventId(selectedEvent?.id || null);
+                      setIsViewEventOpen(false);
+                      setIsAddEventOpen(true);
+                    }}
+                  >
+                    <Edit className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    variant="ghost" 
+                    size="icon"
+                    className="h-6 w-6 rounded-full"
+                    onClick={handleDeleteClick}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
                 </div>
-              )}
-              
-              {selectedEvent?.description && (
+              </DialogTitle>
+            </DialogHeader>
+            
+            <div className="py-4">
+              <div className="space-y-4">
+                <div>
+                  <h4 className="text-sm font-medium text-muted-foreground">Event Type</h4>
+                  <div className="flex items-center gap-2 mt-1">
+                    <span 
+                      className="text-xs px-2 py-1 rounded-full text-white"
+                      style={{ backgroundColor: selectedEvent?.color || getEventColor(selectedEvent?.event_type) }}
+                    >
+                      {selectedEvent?.event_type}
+                    </span>
+                  </div>
+                </div>
+                
                 <div>
                   <h4 className="text-sm font-medium text-muted-foreground">Description</h4>
-                  <p className="whitespace-pre-wrap">{selectedEvent.description}</p>
+                  <p className="text-sm mt-1">
+                    {selectedEvent?.description || 'No description provided'}
+                  </p>
                 </div>
-              )}
+                
+                <div>
+                  <h4 className="text-sm font-medium text-muted-foreground">Date & Time</h4>
+                  <div className="flex items-center gap-2 mt-1 text-sm">
+                    <CalendarIcon className="h-4 w-4" />
+                    <span>{selectedEvent?.start_date && formatDate(selectedEvent.start_date)}</span>
+                  </div>
+                  <div className="flex items-center gap-2 mt-1 text-sm">
+                    <Clock className="h-4 w-4" />
+                    <span>
+                      {selectedEvent?.start_date && new Date(selectedEvent.start_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} - 
+                      {selectedEvent?.end_date && new Date(selectedEvent.end_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                  </div>
+                </div>
+                
+                {selectedEvent?.location && (
+                  <div>
+                    <h4 className="text-sm font-medium text-muted-foreground">Location</h4>
+                    <div className="flex items-center gap-2 mt-1 text-sm">
+                      <MapPin className="h-4 w-4" />
+                      <span>{selectedEvent.location}</span>
+                    </div>
+                  </div>
+                )}
+                
+                <div>
+                  <h4 className="text-sm font-medium text-muted-foreground">Visibility</h4>
+                  <div className="flex items-center gap-2 mt-1">
+                    {selectedEvent?.is_public ? (
+                      <Badge variant="default">Public</Badge>
+                    ) : (
+                      <Badge variant="secondary">Private</Badge>
+                    )}
+                  </div>
+                </div>
+              </div>
             </div>
-          </div>
-          
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsViewEventOpen(false)}>Close</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </DialogContent>
+        </Dialog>
+      </div>
     </DashboardLayout>
   );
 };

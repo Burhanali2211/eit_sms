@@ -1,14 +1,9 @@
-
 -- EduSync Database Initialization Script
--- This script creates the database and user if they don't exist
--- Run this first as a superuser (postgres)
+-- This script initializes the edusync database with required extensions and functions
+-- Run this after creating the database
 
--- Create database if it doesn't exist
-SELECT 'CREATE DATABASE edusync'
-WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'edusync')\gexec
-
--- Connect to the edusync database
-\c edusync;
+-- Connect to the edusync database (this line should be run after connecting to the database)
+-- \c edusync;
 
 -- Enable required extensions
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";

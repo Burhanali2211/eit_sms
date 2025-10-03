@@ -23,7 +23,7 @@ const pool = new Pool(dbConfig);
 
 // Handle pool errors
 pool.on('error', (err) => {
-  console.error('Unexpected error on idle client', err);
+  
   process.exit(-1);
 });
 
@@ -31,18 +31,9 @@ pool.on('error', (err) => {
 const testConnection = async () => {
   try {
     const client = await pool.connect();
-    const result = await client.query('SELECT NOW(), current_database(), current_user');
-    console.log('✅ Database connected successfully!');
-    console.log(`📊 Database: ${result.rows[0].current_database}`);
-    console.log(`👤 User: ${result.rows[0].current_user}`);
-    console.log(`⏰ Time: ${result.rows[0].now}`);
-    client.release();
+    const result = await client.query('SELECT NOW(), current_database(), current_user');    client.release();
     return true;
-  } catch (err) {
-    console.error('❌ Database connection error:', err.message);
-    console.error('💡 Make sure PostgreSQL is running and credentials are correct');
-    console.error('🔧 Check your .env file or environment variables');
-    return false;
+  } catch (err) {    return false;
   }
 };
 
@@ -52,10 +43,10 @@ const query = async (text, params) => {
   try {
     const res = await pool.query(text, params);
     const duration = Date.now() - start;
-    console.log('📝 Query executed:', { text, duration, rows: res.rowCount });
+    
     return res;
   } catch (err) {
-    console.error('❌ Query error:', { text, error: err.message });
+    
     throw err;
   }
 };
@@ -66,7 +57,7 @@ const getClient = async () => {
     const client = await pool.connect();
     return client;
   } catch (err) {
-    console.error('❌ Failed to get database client:', err.message);
+    
     throw err;
   }
 };

@@ -1,98 +1,72 @@
-
-import { useState } from "react";
-import { useDatabaseTable } from "@/hooks/use-database-connection";
+import { useState, useEffect } from "react";
+import { useDatabaseTable } from "@/hooks/database/use-database-table";
 import { toast } from "@/hooks/use-toast";
-import { User, UserRole } from "@/types/dashboard";
+import { UserManagementUser, UserRole } from "@/types/dashboard";
 
-interface UserManagementUser extends User {
-  status: string;
-  lastLogin?: string;
-}
-
+// Mock data for development
 const mockUsers: UserManagementUser[] = [
   {
     id: "1",
-    name: "Alex Student",
-    email: "student@edusync.com",
-    role: "student" as UserRole,
+    name: "John Doe",
+    email: "john@example.com",
+    role: "admin",
     status: "Active",
-    lastLogin: "2023-05-12 09:25 AM",
+    lastLogin: "2023-05-15 14:30:00",
     avatar: "https://github.com/shadcn.png",
   },
   {
     id: "2",
-    name: "Taylor Teacher",
-    email: "teacher@edusync.com",
-    role: "teacher" as UserRole,
+    name: "Jane Smith",
+    email: "jane@example.com",
+    role: "teacher",
     status: "Active",
-    lastLogin: "2023-05-12 08:10 AM",
+    lastLogin: "2023-05-14 09:15:00",
     avatar: "https://github.com/shadcn.png",
   },
   {
     id: "3",
-    name: "Pat Principal",
-    email: "principal@edusync.com",
-    role: "principal" as UserRole,
-    status: "Active",
-    lastLogin: "2023-05-11 04:45 PM",
-    avatar: "https://github.com/shadcn.png",
-  },
-  {
-    id: "4",
-    name: "Admin User",
-    email: "admin@edusync.com",
-    role: "admin" as UserRole,
-    status: "Active",
-    lastLogin: "2023-05-12 10:30 AM",
-    avatar: "https://github.com/shadcn.png",
-  },
-  {
-    id: "5",
-    name: "Finance Manager",
-    email: "financial@edusync.com",
-    role: "financial" as UserRole,
-    status: "Active",
-    lastLogin: "2023-05-10 01:15 PM",
+    name: "Robert Johnson",
+    email: "robert@example.com",
+    role: "student",
+    status: "Inactive",
+    lastLogin: "2023-05-10 16:45:00",
     avatar: "https://github.com/shadcn.png",
   },
 ];
 
 export const useUserManagement = () => {
   const { 
-    data: dbUsers = [], 
+    data: dbUsers, 
+    isLoading,
+    error,
     create: createUser,
     update: updateUser,
     remove: removeUser,
-    isLoading 
-  } = useDatabaseTable<UserManagementUser>('users', {});
+    refresh
+  } = useDatabaseTable<UserManagementUser>('users', []);
 
-  const [users, setUsers] = useState<UserManagementUser[]>(
-    dbUsers.length > 0 ? dbUsers : mockUsers
-  );
+  const [users, setUsers] = useState<UserManagementUser[]>([]);
+
+  // Sync database users with local state
+  useEffect(() => {
+    if (dbUsers && dbUsers.length > 0) {
+      setUsers(dbUsers);
+    } else if (!isLoading && (!dbUsers || dbUsers.length === 0)) {
+      // Only use mock data if database is empty and not loading
+      setUsers(mockUsers);
+    }
+  }, [dbUsers, isLoading]);
 
   const handleAddUser = async (newUserData: Partial<UserManagementUser>) => {
     try {
-      let newUser: UserManagementUser;
-
-      if (dbUsers.length > 0) {
-        const createdUser = await createUser(newUserData);
-        if (typeof createdUser === 'object' && createdUser !== null && 'id' in createdUser) {
-          newUser = createdUser as UserManagementUser;
-        } else {
-          throw new Error("Invalid user data returned from database");
-        }
-      } else {
-        newUser = {
-          id: (users.length + 1).toString(),
-          name: newUserData.name || '',
-          email: newUserData.email || '',
-          role: newUserData.role || 'student',
-          status: "Active",
-          lastLogin: "Never",
-          avatar: "https://github.com/shadcn.png",
-        };
-      }
-
+      const newUser = await createUser({
+        ...newUserData,
+        status: "Active",
+        lastLogin: "Never",
+        avatar: "https://github.com/shadcn.png",
+      } as Omit<UserManagementUser, 'id'>);
+      
+      // Update local state with the new user
       setUsers(prev => [...prev, newUser]);
       
       toast({
@@ -106,7 +80,7 @@ export const useUserManagement = () => {
       toast({
         variant: "destructive",
         title: "Error",
-        description: "Failed to add user",
+        description: "Failed to add user: " + (error instanceof Error ? error.message : "Unknown error"),
       });
       throw error;
     }
@@ -114,11 +88,10 @@ export const useUserManagement = () => {
 
   const handleDeleteUser = async (id: string) => {
     try {
-      if (dbUsers.length > 0) {
-        await removeUser(id);
-      }
+      await removeUser(id);
       
-      setUsers(users.filter((user) => user.id !== id));
+      // Update local state by filtering out the deleted user
+      setUsers(prevUsers => prevUsers.filter(user => user.id !== id));
       
       toast({
         title: "User Deleted",
@@ -129,21 +102,18 @@ export const useUserManagement = () => {
       toast({
         variant: "destructive",
         title: "Error",
-        description: "Failed to delete user",
+        description: "Failed to delete user: " + (error instanceof Error ? error.message : "Unknown error"),
       });
     }
   };
 
   const handleStatusChange = async (id: string, newStatus: string) => {
     try {
-      if (dbUsers.length > 0) {
-        await updateUser(id, { status: newStatus });
-      }
+      const updatedUser = await updateUser(id, { status: newStatus });
       
-      setUsers(
-        users.map((user) =>
-          user.id === id ? { ...user, status: newStatus } : user
-        )
+      // Update local state with the updated user
+      setUsers(prevUsers => 
+        prevUsers.map(user => user.id === id ? { ...user, ...updatedUser } : user)
       );
       
       toast({
@@ -155,7 +125,7 @@ export const useUserManagement = () => {
       toast({
         variant: "destructive",
         title: "Error",
-        description: "Failed to update user status",
+        description: "Failed to update user status: " + (error instanceof Error ? error.message : "Unknown error"),
       });
     }
   };
@@ -163,6 +133,7 @@ export const useUserManagement = () => {
   return {
     users,
     isLoading,
+    error,
     handleAddUser,
     handleDeleteUser,
     handleStatusChange

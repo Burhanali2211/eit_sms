@@ -27,7 +27,8 @@ const DashboardHeader = ({ title, description }: DashboardHeaderProps) => {
   if (!user) return null;
 
   // Get user initials for avatar fallback
-  const getInitials = (name: string) => {
+  const getInitials = (name: string | undefined) => {
+    if (!name) return 'U'; // Return 'U' for undefined/unknown user
     return name
       .split(' ')
       .map((part) => part[0])

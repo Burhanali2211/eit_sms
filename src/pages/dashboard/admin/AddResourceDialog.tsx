@@ -68,7 +68,7 @@ const AddResourceDialog = ({ resourceTypes, onAddResource }: AddResourceDialogPr
         lastMaintenance: new Date().toISOString().split('T')[0]
       });
     } catch (error) {
-      console.error("Error adding resource:", error);
+      
       toast({
         variant: "destructive",
         title: "Error",

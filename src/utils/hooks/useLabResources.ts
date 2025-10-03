@@ -49,7 +49,7 @@ export function useLabResources() {
       });
       return Promise.resolve();
     } catch (error) {
-      console.error("Error adding resource:", error);
+      
       return Promise.reject(error);
     }
   };
@@ -60,7 +60,7 @@ export function useLabResources() {
       await removeResource(id);
       return Promise.resolve();
     } catch (error) {
-      console.error("Error deleting resource:", error);
+      
       return Promise.reject(error);
     }
   };
@@ -76,7 +76,7 @@ export function useLabResources() {
       });
       return Promise.resolve();
     } catch (error) {
-      console.error("Error scheduling maintenance:", error);
+      
       return Promise.reject(error);
     }
   };

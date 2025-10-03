@@ -1,21 +1,16 @@
-
 export interface CalendarEvent {
   id: string;
   title: string;
   description?: string;
-  date: string; // ISO format date string
-  time?: string; // Format: "HH:MM AM/PM"
-  endDate?: string;
-  endTime?: string;
-  allDay?: boolean;
-  userId?: string;
-  color?: string;
-  recurring?: boolean;
-  recurringPattern?: string;
-  attendees?: string[];
+  start_date: string; // ISO format date string
+  end_date: string; // ISO format date string
   location?: string;
-  createdAt?: string;
-  updatedAt?: string;
+  event_type?: string;
+  color?: string;
+  created_by: string;
+  is_public?: boolean;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface CalendarViewOptions {
@@ -27,4 +22,3 @@ export interface EventAction {
   type: 'add' | 'update' | 'delete';
   event: CalendarEvent;
 }
-

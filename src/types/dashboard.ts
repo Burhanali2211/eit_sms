@@ -1,6 +1,22 @@
 export type UserRole = 'student' | 'teacher' | 'principal' | 'admin' | 'financial' | 
                        'admission' | 'school-admin' | 'labs' | 'club' | 'library' | 'super-admin';
 
+export interface UserManagementUser {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  status: string;
+  lastLogin: string;
+  avatar: string;
+  phone?: string;
+  address?: string;
+  date_of_birth?: string;
+  emergency_contact?: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
 export interface MenuItem {
   title: string;
   href: string;

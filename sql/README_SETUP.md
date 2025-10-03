@@ -77,14 +77,17 @@ After setup, you can login with these test accounts (password: `password123`):
 
 | Role | Email | Password |
 |------|-------|----------|
-| Admin | admin@edusync.com | password123 |
-| Principal | principal@edusync.com | password123 |
-| Teacher | teacher@edusync.com | password123 |
 | Student | student@edusync.com | password123 |
-| Parent | parent@edusync.com | password123 |
+| Teacher | teacher@edusync.com | password123 |
+| Principal | principal@edusync.com | password123 |
+| Admin | admin@edusync.com | password123 |
 | Financial | financial@edusync.com | password123 |
 | Library | library@edusync.com | password123 |
 | Labs | labs@edusync.com | password123 |
+| Admission | admission@edusync.com | password123 |
+| School Admin | schooladmin@edusync.com | password123 |
+| Club | club@edusync.com | password123 |
+| Super Admin | superadmin@edusync.com | password123 |
 
 ## Starting the Application
 

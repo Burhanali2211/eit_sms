@@ -1,6 +1,6 @@
-# PostgreSQL Setup for SchoolVista Unify
+# PostgreSQL Setup for EduSync
 
-This guide will walk you through setting up PostgreSQL for the SchoolVista Unify application.
+This guide will walk you through setting up PostgreSQL for the EduSync application.
 
 ## Prerequisites
 
@@ -30,72 +30,97 @@ sudo -u postgres psql
 2. Create a new database for the application:
 
 ```sql
-CREATE DATABASE schoolvista;
+CREATE DATABASE edusync;
 ```
 
 3. Connect to the newly created database:
 
 ```sql
-\c schoolvista
+\c edusync
+```
+
+4. Exit psql:
+
+```sql
+\q
 ```
 
 ## Step 3: Run the Schema Creation Scripts
 
+You can either run the individual SQL files or use the provided setup scripts:
+
+**Option 1: Using the setup scripts (recommended)**
+```bash
+# Navigate to the SQL folder
+cd path/to/project/sql
+
+# On Windows, run:
+setup_database.bat
+
+# On Linux/Mac, run:
+chmod +x setup_database.sh
+./setup_database.sh
+```
+
+**Option 2: Manual setup**
 Run the following SQL scripts in order to set up the database schema:
 
-1. First, run the main schema script:
+1. First, run the initialization script:
 
 ```bash 
 # Using psql command line
-psql -U postgres -d schoolvista -f sql/dashboard_schema.sql
+psql -U postgres -d edusync -f 00_initialize_database.sql
 
 # Or if you're already in psql
-\i sql/dashboard_schema.sql
+\i 00_initialize_database.sql
 ```
 
-2. Then, run the additional tables script:
+2. Then, run the core tables creation script:
 
 ```bash
-psql -U postgres -d schoolvista -f sql/dashboard_tables_update.sql
+psql -U postgres -d edusync -f 01_create_core_tables.sql
 
 # Or if you're already in psql
-\i sql/dashboard_tables_update.sql
+\i 01_create_core_tables.sql
 ```
 
-3. Next, create the database views:
+3. Next, create the database views (optional):
 
 ```bash
-psql -U postgres -d schoolvista -f sql/database_views.sql
+psql -U postgres -d edusync -f database_views.sql
 
 # Or if you're already in psql
-\i sql/database_views.sql
+\i database_views.sql
 ```
 
 4. Finally, run the demo data script (optional, for testing):
 
 ```bash
-psql -U postgres -d schoolvista -f sql/demo_data.sql
+psql -U postgres -d edusync -f demo_data.sql
 
 # Or if you're already in psql
-\i sql/demo_data.sql
+\i demo_data.sql
 ```
 
 ## Step 4: Set Up Environment Variables
 
-1. Create a `.env` file in the root of your project based on this template:
+1. Update the `.env` file in the `backend` directory with your PostgreSQL credentials:
 
 ```
 # PostgreSQL Database Connection
-VITE_PG_HOST=localhost
-VITE_PG_PORT=5432
-VITE_PG_DATABASE=schoolvista
-VITE_PG_USER=postgres
-VITE_PG_PASSWORD=YourPasswordHere
-VITE_PG_SSL=false
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=edusync
+DB_USER=postgres
+DB_PASSWORD=YourPasswordHere
 
 # Application Config
-VITE_APP_NAME=SchoolVista
-VITE_APP_ENV=development
+PORT=3001
+NODE_ENV=development
+CLIENT_URL=http://localhost:8080
+
+# Security
+JWT_SECRET=your_jwt_secret_here
 ```
 
 2. Update the values with your actual PostgreSQL credentials.
@@ -105,7 +130,14 @@ VITE_APP_ENV=development
 1. Start the development server:
 
 ```bash
-npm run dev
+# Navigate to the backend directory
+cd backend
+
+# Install dependencies
+npm install
+
+# Start the server
+npm start
 ```
 
 2. The application should now be connected to your PostgreSQL database.
@@ -142,16 +174,16 @@ If you can't connect to PostgreSQL or want to develop without a database:
 To backup your database:
 
 ```bash
-pg_dump -U postgres -d schoolvista > backup_filename.sql
+pg_dump -U postgres -d edusync > backup_filename.sql
 ```
 
 To restore from a backup:
 
 ```bash
-psql -U postgres -d schoolvista < backup_filename.sql
+psql -U postgres -d edusync < backup_filename.sql
 ```
 
 ## Additional Resources
 
 - [PostgreSQL Documentation](https://www.postgresql.org/docs/)
-- [Node-Postgres Documentation](https://node-postgres.com/) 
+- [Node-Postgres Documentation](https://node-postgres.com/)

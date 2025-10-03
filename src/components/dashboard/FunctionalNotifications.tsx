@@ -46,7 +46,7 @@ const FunctionalNotifications = () => {
       setNotifications(notificationData);
       setUnreadCount(notificationData.filter(n => !n.is_read).length);
     } catch (error) {
-      console.error('Error fetching notifications:', error);
+      
       toast({
         title: 'Error',
         description: 'Failed to load notifications',

@@ -12,7 +12,7 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 \i database_views.sql
 
 -- Include sample data (optional, comment out if not needed)
--- \i sample_data.sql
+-- \i 02_insert_sample_data.sql
 
 -- Create login function (previously provided by Supabase Auth)
 CREATE OR REPLACE FUNCTION public.login(

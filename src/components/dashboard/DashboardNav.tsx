@@ -6,7 +6,7 @@ import {
   Home, Users, BookOpen, Calendar, Settings, Bell, User, 
   GraduationCap, Building, DollarSign, UserCheck, 
   Beaker, Book, Activity, Database, Shield, Cpu,
-  FileText, BarChart3, Bus
+  FileText, BarChart3, Clock
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -53,12 +53,6 @@ const DashboardNav = () => {
       icon: Users,
       roles: ["principal", "school-admin", "super-admin"]
     },
-    {
-      title: "Transportation",
-      href: "/dashboard/transportation",
-      icon: Bus,
-      roles: ["admin", "principal", "super-admin", "school-admin"]
-    },
     
     // Academic
     {
@@ -96,6 +90,12 @@ const DashboardNav = () => {
     {
       title: "Finance",
       href: "/dashboard/finance",
+      icon: DollarSign,
+      roles: ["financial", "principal", "super-admin"]
+    },
+    {
+      title: "Finance (Advanced)",
+      href: "/dashboard/finance-advanced",
       icon: DollarSign,
       roles: ["financial", "principal", "super-admin"]
     },
@@ -171,6 +171,12 @@ const DashboardNav = () => {
     },
     
     // Settings (always last)
+    {
+      title: "Reports",
+      href: "/dashboard/reports",
+      icon: FileText,
+      roles: ["student", "teacher", "admin", "principal", "financial", "admission", "school-admin", "labs", "club", "library", "super-admin"]
+    },
     {
       title: "Settings",
       href: "/dashboard/settings",

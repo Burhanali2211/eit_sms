@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -63,7 +62,6 @@ const Navbar = () => {
         { title: "Library", href: "/library" },
         { title: "Laboratories", href: "/laboratories" },
         { title: "Sports", href: "/sports" },
-        { title: "Transportation", href: "/transportation" },
         { title: "Hostel", href: "/hostel" },
       ]
     },

@@ -27,6 +27,10 @@ const Login = () => {
     financial: { email: "financial@edusync.com", password: "password123" },
     library: { email: "library@edusync.com", password: "password123" },
     labs: { email: "labs@edusync.com", password: "password123" },
+    admission: { email: "admission@edusync.com", password: "password123" },
+    "school-admin": { email: "schooladmin@edusync.com", password: "password123" },
+    club: { email: "club@edusync.com", password: "password123" },
+    "super-admin": { email: "superadmin@edusync.com", password: "password123" },
   };
 
   const roleInfo = {
@@ -37,6 +41,10 @@ const Login = () => {
     financial: { icon: Shield, title: "Finance Portal", description: "Financial management and reporting" },
     library: { icon: BookOpen, title: "Library System", description: "Library resource management" },
     labs: { icon: Shield, title: "Lab Management", description: "Laboratory equipment and scheduling" },
+    admission: { icon: Shield, title: "Admission Portal", description: "Student admission management" },
+    "school-admin": { icon: Shield, title: "School Admin", description: "School administration management" },
+    club: { icon: Users, title: "Club Management", description: "Extracurricular activities management" },
+    "super-admin": { icon: Shield, title: "Super Admin", description: "Complete system administration" },
   };
   
   useEffect(() => {
@@ -72,7 +80,7 @@ const Login = () => {
         navigate(from, { replace: true });
       }
     } catch (error) {
-      console.error("Login error:", error);
+      
     }
   };
 
@@ -146,7 +154,7 @@ const Login = () => {
                 </p>
                 
                 <div className="grid grid-cols-2 gap-2">
-                  {Object.entries(demoAccounts).slice(0, 6).map(([roleKey, _]) => (
+                  {Object.entries(demoAccounts).map(([roleKey, _]) => (
                     <Button
                       key={roleKey}
                       variant="outline"
@@ -158,7 +166,7 @@ const Login = () => {
                           : 'hover:bg-gray-50 dark:hover:bg-gray-800'
                       }`}
                     >
-                      {roleKey}
+                      {roleKey.replace('-', ' ')}
                     </Button>
                   ))}
                 </div>
@@ -192,6 +200,10 @@ const Login = () => {
                       <SelectItem value="financial">Financial Admin</SelectItem>
                       <SelectItem value="library">Library Admin</SelectItem>
                       <SelectItem value="labs">Labs Admin</SelectItem>
+                      <SelectItem value="admission">Admission Officer</SelectItem>
+                      <SelectItem value="school-admin">School Administrator</SelectItem>
+                      <SelectItem value="club">Club Coordinator</SelectItem>
+                      <SelectItem value="super-admin">Super Administrator</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

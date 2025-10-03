@@ -1,4 +1,3 @@
-
 import { Route } from "react-router-dom";
 import ProtectedRoute from "../components/dashboard/ProtectedRoute";
 import UserManagement from "../pages/dashboard/admin/UserManagement";
@@ -107,6 +106,13 @@ const AdminRoutes = () => {
       <Route path="/dashboard/admissions" element={
         <ProtectedRoute allowedRoles={['admission', 'principal', 'super-admin']}>
           <Admissions />
+        </ProtectedRoute>
+      } />
+      
+      {/* Fallback route for users with no specific permissions */}
+      <Route path="/dashboard/admin-home" element={
+        <ProtectedRoute allowedRoles={['admin', 'super-admin', 'school-admin', 'principal']}>
+          <SystemSettings />
         </ProtectedRoute>
       } />
     </>

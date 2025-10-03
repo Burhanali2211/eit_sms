@@ -29,16 +29,13 @@ export async function fetchData<T>(
   // First check if we should use mock data
   const useMock = await shouldUseMockData();
   if (useMock) {
-    console.log(`Using mock data for ${tableName}`);
+    
     // Import the browser fallbacks dynamically to avoid Node.js vs browser issues
     const { browserFallbackOperations } = await import('./browser-fallback');
     return browserFallbackOperations.fetchData(tableName, defaultValue, options);
   }
   
-  try {
-    console.log(`Fetching data from ${tableName} with options:`, options);
-    
-    // Build the SQL query
+  try {    // Build the SQL query
     const selectFields = options.select || '*';
     let query = `SELECT ${selectFields} FROM ${tableName}`;
     const queryParams: any[] = [];
@@ -64,21 +61,17 @@ export async function fetchData<T>(
     // Apply limit
     if (options.limit) {
       query += ` LIMIT ${options.limit}`;
-    }
-    
-    console.log('Executing SQL query:', query, queryParams);
-    
-    // Execute the query through API
+    }    // Execute the query through API
     const result = await pgPool.query(query, queryParams);
     
     if (result && result.rows) {
       return result.rows as unknown as T;
     } else {
-      console.warn('Query returned no rows or invalid result. Using default value.');
+      
       return defaultValue;
     }
   } catch (error) {
-    console.error('Error fetching data from database:', error);
+    
     toast({
       title: 'Database Error',
       description: 'Could not fetch data from database. Check console for details.',
@@ -104,7 +97,7 @@ export async function fetchFromView<T>(
   // First check if we should use mock data
   const useMock = await shouldUseMockData();
   if (useMock) {
-    console.log(`Using mock data for view ${viewName}`);
+    
     // Import the browser fallbacks dynamically to avoid Node.js vs browser issues
     const { browserFallbackOperations } = await import('./browser-fallback');
     return browserFallbackOperations.fetchFromView(viewName, defaultValue, params);
@@ -125,21 +118,17 @@ export async function fetchFromView<T>(
       });
       
       query += paramClauses.join(' AND ');
-    }
-    
-    console.log('Executing SQL view query:', query, queryParams);
-    
-    // Execute the query through API
+    }    // Execute the query through API
     const result = await pgPool.query(query, queryParams);
     
     if (result && result.rows) {
       return result.rows as unknown as T;
     } else {
-      console.warn('View query returned no rows or invalid result. Using default value.');
+      
       return defaultValue;
     }
   } catch (error) {
-    console.error(`Error fetching from view ${viewName}:`, error);
+    
     toast({
       title: 'Database Error',
       description: `Could not fetch data from view ${viewName}. Check console for details.`,

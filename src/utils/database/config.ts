@@ -52,13 +52,10 @@ const createNodePgPool = async () => {
     const pool = new Pool(DB_CONFIG);
     
     pool.on('error', (err: Error) => {
-      console.error('Unexpected error on idle client', err);
-    });
-    
-    console.log(`PostgreSQL configuration loaded: ${DB_CONFIG.database} on ${DB_CONFIG.host}:${DB_CONFIG.port}`);
-    return pool;
+      
+    });    return pool;
   } catch (err) {
-    console.error('Failed to initialize PostgreSQL pool:', err);
+    
     return null;
   }
 };
@@ -72,7 +69,7 @@ export class DatabasePool {
 
   private constructor() {
     if (isBrowser) {
-      console.log('Browser environment detected, using mock database pool');
+      
     } else {
       this.initialized = false;
       this.initializing = false;
@@ -97,7 +94,7 @@ export class DatabasePool {
 
   async query(text: string, params: any[] = []) {
     if (isBrowser) {
-      console.warn('Cannot execute real database queries in browser');
+      
       return { rows: [] };
     }
     
@@ -109,14 +106,14 @@ export class DatabasePool {
       }
       return await this.pgPool.query(text, params);
     } catch (error) {
-      console.error('Query error:', error);
+      
       throw error;
     }
   }
 
   async connect() {
     if (isBrowser) {
-      console.warn('Cannot connect to database from browser');
+      
       throw new Error('Cannot connect to database from browser');
     }
     
@@ -128,7 +125,7 @@ export class DatabasePool {
       }
       return await this.pgPool.connect();
     } catch (error) {
-      console.error('Connection error:', error);
+      
       throw error;
     }
   }
@@ -154,7 +151,7 @@ export async function shouldUseMockData(): Promise<boolean> {
     const client = await pgPool.connect();
     return false; // Connection successful, no need for mock data
   } catch (error) {
-    console.error('Database connection failed, using mock data instead', error);
+    
     toast({
       title: 'Database Connection Error',
       description: 'Using mock data instead of live database.',

@@ -62,7 +62,7 @@ export const useClassManagement = () => {
         description: `Student marked as ${present ? 'present' : 'absent'}`,
       });
     } catch (error) {
-      console.error("Error updating attendance:", error);
+      
       toast({
         title: "Error",
         description: "Failed to update attendance",

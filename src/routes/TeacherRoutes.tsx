@@ -18,6 +18,13 @@ const TeacherRoutes = () => {
           <Grades />
         </ProtectedRoute>
       } />
+      
+      {/* Fallback route for teachers with no specific permissions */}
+      <Route path="/dashboard/teacher-home" element={
+        <ProtectedRoute allowedRoles={['teacher']}>
+          <Classes />
+        </ProtectedRoute>
+      } />
     </>
   );
 };

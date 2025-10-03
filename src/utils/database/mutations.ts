@@ -20,7 +20,7 @@ export async function insertData<T>(tableName: string, data: T): Promise<T> {
   // First check if we should use mock data
   const useMock = await shouldUseMockData();
   if (useMock) {
-    console.log(`Using mock data for inserting into ${tableName}`);
+    
     // Import the browser fallbacks dynamically to avoid Node.js vs browser issues
     const { browserFallbackOperations } = await import('./browser-fallback');
     return browserFallbackOperations.insertData(tableName, data);
@@ -39,11 +39,7 @@ export async function insertData<T>(tableName: string, data: T): Promise<T> {
       INSERT INTO ${tableName} (${keys.join(', ')})
       VALUES (${placeholders})
       RETURNING *
-    `;
-    
-    console.log('Executing SQL insert:', query, values);
-    
-    const result = await pgPool.query(query, values);
+    `;    const result = await pgPool.query(query, values);
     
     if (result && result.rows && result.rows.length > 0) {
       toast({
@@ -55,7 +51,7 @@ export async function insertData<T>(tableName: string, data: T): Promise<T> {
       throw new Error('Insert operation did not return data');
     }
   } catch (error) {
-    console.error('Error inserting data:', error);
+    
     toast({
       title: 'Error',
       description: 'Failed to insert data',
@@ -81,7 +77,7 @@ export async function updateData<T>(
   // First check if we should use mock data
   const useMock = await shouldUseMockData();
   if (useMock) {
-    console.log(`Using mock data for updating in ${tableName}`);
+    
     // Import the browser fallbacks dynamically to avoid Node.js vs browser issues
     const { browserFallbackOperations } = await import('./browser-fallback');
     return browserFallbackOperations.updateData(tableName, id, data);
@@ -101,11 +97,7 @@ export async function updateData<T>(
       SET ${setClause}
       WHERE id = $${values.length + 1}
       RETURNING *
-    `;
-    
-    console.log('Executing SQL update:', query, [...values, id]);
-    
-    const result = await pgPool.query(query, [...values, id]);
+    `;    const result = await pgPool.query(query, [...values, id]);
     
     if (result && result.rows && result.rows.length > 0) {
       toast({
@@ -117,7 +109,7 @@ export async function updateData<T>(
       throw new Error('Update operation did not return data');
     }
   } catch (error) {
-    console.error('Error updating data:', error);
+    
     toast({
       title: 'Error',
       description: 'Failed to update data',
@@ -138,7 +130,7 @@ export async function deleteData(tableName: string, id: string): Promise<boolean
   // First check if we should use mock data
   const useMock = await shouldUseMockData();
   if (useMock) {
-    console.log(`Using mock data for deleting from ${tableName}`);
+    
     // Import the browser fallbacks dynamically to avoid Node.js vs browser issues
     const { browserFallbackOperations } = await import('./browser-fallback');
     return browserFallbackOperations.deleteData(tableName, id);
@@ -149,11 +141,7 @@ export async function deleteData(tableName: string, id: string): Promise<boolean
       DELETE FROM ${tableName}
       WHERE id = $1
       RETURNING id
-    `;
-    
-    console.log('Executing SQL delete:', query, [id]);
-    
-    const result = await pgPool.query(query, [id]);
+    `;    const result = await pgPool.query(query, [id]);
     
     if (result && result.rows && result.rows.length > 0) {
       toast({
@@ -165,7 +153,7 @@ export async function deleteData(tableName: string, id: string): Promise<boolean
       throw new Error('No record found to delete');
     }
   } catch (error) {
-    console.error('Error deleting data:', error);
+    
     toast({
       title: 'Error',
       description: 'Failed to delete data',

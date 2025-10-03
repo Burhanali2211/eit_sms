@@ -36,11 +36,7 @@ export function useDatabaseViewQuery<T>(
       
       const whereClause = whereConditions ? `WHERE ${whereConditions}` : '';
       const query = `SELECT * FROM ${viewName} ${whereClause}`;
-      const paramValues = Object.values(params).filter(v => v !== undefined);
-      
-      console.log('Executing SQL view query:', query, paramValues);
-      
-      const result = await pgPool.query(query, paramValues);
+      const paramValues = Object.values(params).filter(v => v !== undefined);      const result = await pgPool.query(query, paramValues);
       
       if (result && result.rows) {
         // Return the raw rows data, let the consumer handle the structure
@@ -51,7 +47,7 @@ export function useDatabaseViewQuery<T>(
       
       setError(null);
     } catch (err: any) {
-      console.error(`Error fetching data from view ${viewName}:`, err);
+      
       setError(err);
       setData(null);
     } finally {

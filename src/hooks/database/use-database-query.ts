@@ -49,11 +49,7 @@ export function useDatabaseQuery<T>(
         });
         
         query += filterClauses.join(' AND ');
-      }
-      
-      console.log('Executing SQL query:', query, queryParams);
-      
-      // Query the database
+      }      // Query the database
       const result = await pgPool.query(query, queryParams);
       
       if (result && result.rows) {
@@ -64,7 +60,7 @@ export function useDatabaseQuery<T>(
       
       setError(null);
     } catch (err: any) {
-      console.error(`Error fetching data from ${tableName}:`, err);
+      
       setError(err);
       setData([] as T[]);
     } finally {

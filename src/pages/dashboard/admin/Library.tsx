@@ -253,7 +253,7 @@ const Library = () => {
         description: `${newBook.title} has been added to the library.`,
       });
     } catch (error) {
-      console.error("Error adding book:", error);
+      
       toast({
         variant: "destructive",
         title: "Error",
@@ -295,7 +295,7 @@ const Library = () => {
         description: `${currentBook.title} has been updated.`,
       });
     } catch (error) {
-      console.error("Error updating book:", error);
+      
       toast({
         variant: "destructive",
         title: "Error",
@@ -319,7 +319,7 @@ const Library = () => {
         description: "The book has been deleted from the library.",
       });
     } catch (error) {
-      console.error("Error deleting book:", error);
+      
       toast({
         variant: "destructive",
         title: "Error",
@@ -364,7 +364,7 @@ const Library = () => {
         });
       }
     } catch (error) {
-      console.error("Error toggling book availability:", error);
+      
       toast({
         variant: "destructive",
         title: "Error",
@@ -405,7 +405,7 @@ const Library = () => {
         description: `${book.title} has been checked out to ${borrower}.`,
       });
     } catch (error) {
-      console.error("Error borrowing book:", error);
+      
       toast({
         variant: "destructive",
         title: "Error",
@@ -566,10 +566,7 @@ const Library = () => {
                       <BookCopy className="h-4 w-4 mr-2" />
                       Borrowed Books
                     </TabsTrigger>
-                  </TabsList>
-                
-                
-                  <div className="mb-4 mt-4 flex flex-col sm:flex-row gap-4">
+                  </TabsList>                  <div className="mb-4 mt-4 flex flex-col sm:flex-row gap-4">
                     <div className="relative flex-1">
                       <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                       <Input

@@ -103,10 +103,7 @@ export function useDashboardData() {
 
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to fetch dashboard data';
-      setError(errorMessage);
-      console.error('Dashboard data fetch error:', err);
-      
-      toast({
+      setError(errorMessage);      toast({
         title: 'Error',
         description: 'Failed to load dashboard data. Using fallback data.',
         variant: 'destructive',
@@ -139,7 +136,7 @@ export function useDashboardData() {
         )
       );
     } catch (err) {
-      console.error('Error marking notification as read:', err);
+      
       toast({
         title: 'Error',
         description: 'Failed to mark notification as read',

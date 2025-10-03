@@ -1,61 +1,65 @@
-
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Calendar, Clock, MapPin, Users, Plus } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
+import { CalendarEvent } from "@/types/calendar";
 
-interface CalendarEvent {
-  id: string;
-  title: string;
-  date: string;
+interface CalendarWidgetEvent extends CalendarEvent {
   time: string;
-  location?: string;
   type: 'class' | 'meeting' | 'event' | 'deadline';
   attendees?: number;
 }
 
 const EnhancedCalendarWidget = () => {
-  const [events, setEvents] = useState<CalendarEvent[]>([]);
+  const [events, setEvents] = useState<CalendarWidgetEvent[]>([]);
   const [selectedDate, setSelectedDate] = useState(new Date());
 
   useEffect(() => {
     // Mock upcoming events
-    const mockEvents: CalendarEvent[] = [
+    const mockEvents: CalendarWidgetEvent[] = [
       {
         id: '1',
         title: 'Math Class',
-        date: new Date().toISOString().split('T')[0],
+        start_date: new Date().toISOString(),
+        end_date: new Date(Date.now() + 3600000).toISOString(),
         time: '09:00 AM',
         location: 'Room 101',
         type: 'class',
-        attendees: 25
+        attendees: 25,
+        created_by: 'user1'
       },
       {
         id: '2',
         title: 'Parent-Teacher Meeting',
-        date: new Date(Date.now() + 86400000).toISOString().split('T')[0],
+        start_date: new Date(Date.now() + 86400000).toISOString(),
+        end_date: new Date(Date.now() + 86400000 + 3600000).toISOString(),
         time: '02:00 PM',
         location: 'Conference Room',
         type: 'meeting',
-        attendees: 12
+        attendees: 12,
+        created_by: 'user2'
       },
       {
         id: '3',
         title: 'Science Project Deadline',
-        date: new Date(Date.now() + 172800000).toISOString().split('T')[0],
+        start_date: new Date(Date.now() + 172800000).toISOString(),
+        end_date: new Date(Date.now() + 172800000 + 3600000).toISOString(),
         time: '11:59 PM',
-        type: 'deadline'
+        type: 'deadline',
+        created_by: 'user3'
       },
       {
         id: '4',
         title: 'School Sports Day',
-        date: new Date(Date.now() + 259200000).toISOString().split('T')[0],
+        start_date: new Date(Date.now() + 259200000).toISOString(),
+        end_date: new Date(Date.now() + 259200000 + 3600000).toISOString(),
         time: '08:00 AM',
         location: 'Sports Ground',
         type: 'event',
-        attendees: 200
+        attendees: 200,
+        created_by: 'user4'
       }
     ];
 
@@ -89,8 +93,8 @@ const EnhancedCalendarWidget = () => {
   };
 
   const upcomingEvents = events
-    .filter(event => new Date(event.date) >= new Date())
-    .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+    .filter(event => new Date(event.start_date) >= new Date())
+    .sort((a, b) => new Date(a.start_date).getTime() - new Date(b.start_date).getTime())
     .slice(0, 5);
 
   return (
@@ -133,11 +137,11 @@ const EnhancedCalendarWidget = () => {
                   <div className="flex items-center gap-4 mt-2 text-xs text-muted-foreground">
                     <div className="flex items-center gap-1">
                       <Calendar className="h-3 w-3" />
-                      {formatDate(event.date)}
+                      {formatDate(event.start_date)}
                     </div>
                     <div className="flex items-center gap-1">
                       <Clock className="h-3 w-3" />
-                      {event.time}
+                      {new Date(event.start_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                     </div>
                   </div>
                   

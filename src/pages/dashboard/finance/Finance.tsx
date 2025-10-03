@@ -115,7 +115,7 @@ const Finance = () => {
         status: "pending"
       });
     } catch (error) {
-      console.error("Failed to add record:", error);
+      
       toast({
         variant: "destructive",
         title: "Error",

@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { apiClient } from '@/utils/api/client';
 import { toast } from '@/hooks/use-toast';
@@ -23,6 +22,7 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<boolean>;
   logout: () => void;
   register: (userData: any) => Promise<boolean>;
+  setUser: (user: User | null) => void; // Add setUser to the interface
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -55,7 +55,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         }
       }
     } catch (error) {
-      console.error('Auth initialization error:', error);
+      
       localStorage.removeItem('authToken');
       apiClient.clearToken();
     } finally {
@@ -89,7 +89,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       
       return true;
     } catch (error) {
-      console.error('Login error:', error);
+      
       toast({
         title: 'Login Error',
         description: 'An unexpected error occurred',
@@ -122,7 +122,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       
       return true;
     } catch (error) {
-      console.error('Registration error:', error);
+      
       toast({
         title: 'Registration Error',
         description: 'An unexpected error occurred',
@@ -152,6 +152,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     login,
     logout,
     register,
+    setUser // Expose setUser method
   };
 
   return (

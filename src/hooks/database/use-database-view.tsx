@@ -31,7 +31,7 @@ export function useDatabaseView<T>(
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err : new Error('Unknown error occurred'));
-      console.error(`Error fetching data from view ${viewName}:`, err);
+      
       // In case of error, keep using the default value
       setData(defaultValue);
     } finally {

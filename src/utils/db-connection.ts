@@ -9,17 +9,17 @@ import { DatabaseConfig } from '@/types';
 export async function checkDatabaseConnection(): Promise<boolean> {
   // Check if we're in a browser environment
   if (typeof window !== 'undefined') {
-    console.log('Browser environment detected - database connection not available');
+    
     return false;
   }
 
   try {
     const client = await pgPool.connect();
     // client.release() would be called here in Node environment
-    console.log('Database connection successful');
+    
     return true;
   } catch (error) {
-    console.error('Database connection failed:', error);
+    
     return false;
   }
 }

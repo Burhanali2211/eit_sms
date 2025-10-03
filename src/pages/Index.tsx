@@ -13,7 +13,7 @@ const AdmissionsSection = lazy(() => import("@/components/home/AdmissionsSection
 const FacilitiesSection = lazy(() => import("@/components/home/FacilitiesSection"));
 const NewsEvents = lazy(() => import("@/components/home/NewsEvents"));
 const PhotoGallery = lazy(() => import("@/components/home/PhotoGallery"));
-const ModernTestimonialsCarousel = lazy(() => import("@/components/home/ModernTestimonialsCarousel"));
+const AchievementsCarousel = lazy(() => import("@/components/home/AchievementsCarousel"));
 const ContactSection = lazy(() => import("@/components/home/ContactSection"));
 const Footer = lazy(() => import("@/components/home/Footer"));
 
@@ -106,7 +106,7 @@ const Index = () => {
       
       <div className="reveal-section">
         <Suspense fallback={<SectionSkeleton />}>
-          <ModernTestimonialsCarousel />
+          <AchievementsCarousel />
         </Suspense>
       </div>
       

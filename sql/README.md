@@ -10,7 +10,7 @@ This guide provides step-by-step instructions for implementing the EduSync datab
 1. Install PostgreSQL (version 13 or higher recommended)
 2. Create a new database called `edusync`
 3. Run the `dashboard_schema.sql` script to create the database structure
-4. Run the `sample_data.sql` script to populate the database with initial data
+4. Run the `02_insert_sample_data.sql` script to populate the database with initial data
 5. Configure your application to connect to the PostgreSQL database
 
 ### Option 2: Using Supabase
@@ -18,7 +18,7 @@ This guide provides step-by-step instructions for implementing the EduSync datab
 1. Create a new Supabase project
 2. In the SQL editor, run the `supabase-to-postgresql.sql` script
 3. This script sets up the database structure and RLS policies
-4. Run the `sample_data.sql` script to add initial data
+4. Run the `02_insert_sample_data.sql` script to add initial data
 5. Use the Supabase client to connect your application
 
 ## Database Migration Strategy

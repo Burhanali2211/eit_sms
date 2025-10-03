@@ -172,9 +172,17 @@ CREATE INDEX idx_notifications_user_unread ON notifications(user_id, is_read);
 
 -- Insert sample data
 INSERT INTO users (email, password_hash, name, role, phone, address) VALUES
-('admin@edusync.com', '$2b$10$example_hash', 'John Admin', 'admin', '+1234567890', '123 Admin St'),
-('teacher@edusync.com', '$2b$10$example_hash', 'Sarah Teacher', 'teacher', '+1234567891', '456 Teacher Ave'),
-('student@edusync.com', '$2b$10$example_hash', 'Mike Student', 'student', '+1234567892', '789 Student Rd');
+('student@edusync.com', '$2b$10$90eb/NgU5V21mlaB3DiDMOfUCkPKzlit6LVVKV3BcrOKG9G.20v6u', 'Alex Student', 'student', '+1234567890', '123 Student St'),
+('teacher@edusync.com', '$2b$10$90eb/NgU5V21mlaB3DiDMOfUCkPKzlit6LVVKV3BcrOKG9G.20v6u', 'Taylor Teacher', 'teacher', '+1234567891', '456 Teacher Ave'),
+('principal@edusync.com', '$2b$10$90eb/NgU5V21mlaB3DiDMOfUCkPKzlit6LVVKV3BcrOKG9G.20v6u', 'Pat Principal', 'principal', '+1234567892', '789 Principal Blvd'),
+('admin@edusync.com', '$2b$10$90eb/NgU5V21mlaB3DiDMOfUCkPKzlit6LVVKV3BcrOKG9G.20v6u', 'Admin User', 'admin', '+1234567893', '101 Admin Rd'),
+('financial@edusync.com', '$2b$10$90eb/NgU5V21mlaB3DiDMOfUCkPKzlit6LVVKV3BcrOKG9G.20v6u', 'Finance Manager', 'financial', '+1234567894', '202 Finance Way'),
+('library@edusync.com', '$2b$10$90eb/NgU5V21mlaB3DiDMOfUCkPKzlit6LVVKV3BcrOKG9G.20v6u', 'Librarian', 'library', '+1234567895', '303 Library Ln'),
+('labs@edusync.com', '$2b$10$90eb/NgU5V21mlaB3DiDMOfUCkPKzlit6LVVKV3BcrOKG9G.20v6u', 'Lab Technician', 'labs', '+1234567896', '404 Lab Ave'),
+('admission@edusync.com', '$2b$10$90eb/NgU5V21mlaB3DiDMOfUCkPKzlit6LVVKV3BcrOKG9G.20v6u', 'Admission Officer', 'admission', '+1234567897', '505 Admission Dr'),
+('schooladmin@edusync.com', '$2b$10$90eb/NgU5V21mlaB3DiDMOfUCkPKzlit6LVVKV3BcrOKG9G.20v6u', 'School Administrator', 'school-admin', '+1234567898', '606 School Admin St'),
+('club@edusync.com', '$2b$10$90eb/NgU5V21mlaB3DiDMOfUCkPKzlit6LVVKV3BcrOKG9G.20v6u', 'Club Coordinator', 'club', '+1234567899', '707 Club Ct'),
+('superadmin@edusync.com', '$2b$10$90eb/NgU5V21mlaB3DiDMOfUCkPKzlit6LVVKV3BcrOKG9G.20v6u', 'Super Administrator', 'super-admin', '+1234567800', '808 Super Admin Ave');
 
 -- Insert sample school
 INSERT INTO schools (name, address, phone, email) VALUES
@@ -182,14 +190,17 @@ INSERT INTO schools (name, address, phone, email) VALUES
 
 -- Insert sample notifications
 INSERT INTO notifications (user_id, title, message, type) 
-SELECT id, 'Welcome to EduSync', 'Welcome to the EduSync platform!', 'info'
+SELECT id, 'Welcome to EduSync', 'Welcome to the EduSync platform! Your role is ' || role || '.', 'info'
 FROM users;
 
 -- Insert sample events
-INSERT INTO events (title, description, start_date, end_date, location, event_type, is_public)
-VALUES 
-('Math Quiz', 'Monthly math assessment', NOW() + INTERVAL '1 day', NOW() + INTERVAL '1 day 2 hours', 'Room 101', 'exam', true),
-('Science Fair', 'Annual science project exhibition', NOW() + INTERVAL '7 days', NOW() + INTERVAL '7 days 8 hours', 'Main Hall', 'event', true);
+INSERT INTO events (title, description, start_date, end_date, location, event_type, is_public, created_by)
+SELECT 'Math Quiz', 'Monthly math assessment', NOW() + INTERVAL '1 day', NOW() + INTERVAL '1 day 2 hours', 'Room 101', 'exam', true, id
+FROM users WHERE role = 'teacher'
+UNION ALL
+SELECT 'Science Fair', 'Annual science project exhibition', NOW() + INTERVAL '7 days', NOW() + INTERVAL '7 days 8 hours', 'Main Hall', 'event', true, id
+FROM users WHERE role = 'teacher'
+LIMIT 1;
 
 -- Insert sample bus routes
 INSERT INTO bus_routes (route_name, driver_name, driver_contact, vehicle_number, capacity, is_active)

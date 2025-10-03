@@ -1,4 +1,3 @@
-
 /**
  * EduSync Backend Server
  * Main server file for the school management system API
@@ -16,10 +15,10 @@ const { testConnection } = require('./config/database');
 // Import routes
 const authRoutes = require('./routes/auth');
 const userRoutes = require('./routes/users');
-const transportationRoutes = require('./routes/transportation');
 const academicRoutes = require('./routes/academic');
 const dashboardRoutes = require('./routes/dashboard');
 const calendarRoutes = require('./routes/calendar');
+const reportsRoutes = require('./routes/reports');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -36,7 +35,7 @@ app.use(limiter);
 
 // CORS configuration
 app.use(cors({
-  origin: process.env.FRONTEND_URL || 'http://localhost:8080',
+  origin: process.env.CLIENT_URL || 'http://localhost:8080',
   credentials: true
 }));
 
@@ -59,14 +58,14 @@ app.get('/health', (req, res) => {
 // API routes
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
-app.use('/api/transportation', transportationRoutes);
 app.use('/api/academic', academicRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/calendar', calendarRoutes);
+app.use('/api/reports', reportsRoutes);
 
 // Error handling middleware
 app.use((err, req, res, next) => {
-  console.error('Error:', err.stack);
+  
   res.status(500).json({ 
     error: 'Something went wrong!',
     message: process.env.NODE_ENV === 'development' ? err.message : 'Internal server error'
@@ -84,17 +83,15 @@ const startServer = async () => {
     // Test database connection
     const dbConnected = await testConnection();
     if (!dbConnected) {
-      console.error('Failed to connect to database. Exiting...');
+      
       process.exit(1);
     }
     
     app.listen(PORT, () => {
-      console.log(`🚀 EduSync Backend Server running on port ${PORT}`);
-      console.log(`📊 Health check: http://localhost:${PORT}/health`);
-      console.log(`🌍 Environment: ${process.env.NODE_ENV || 'development'}`);
+      
     });
   } catch (error) {
-    console.error('Failed to start server:', error);
+    
     process.exit(1);
   }
 };
