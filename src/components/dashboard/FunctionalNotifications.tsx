@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Bell, X, Check, AlertCircle, Info, CheckCircle } from "lucide-react";
+import { Bell, Check, AlertCircle, Info, CheckCircle } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "@/hooks/use-toast";
 import { apiClient } from "@/utils/api/client";
@@ -42,9 +42,20 @@ const FunctionalNotifications = () => {
         throw new Error(response.error);
       }
       
-      const notificationData = response.data as Notification[] || [];
-      setNotifications(notificationData);
-      setUnreadCount(notificationData.filter(n => !n.is_read).length);
+      const notificationData = (response.data as any[]) || [];
+      // Transform the data to match our Notification interface
+      const transformedNotifications: Notification[] = notificationData.map((notif: any) => ({
+        id: notif.id,
+        title: notif.title,
+        message: notif.message,
+        type: notif.type || 'info',
+        is_read: notif.is_read || false,
+        created_at: notif.created_at,
+        action_url: notif.action_url
+      }));
+      
+      setNotifications(transformedNotifications);
+      setUnreadCount(transformedNotifications.filter(n => !n.is_read).length);
     } catch (error) {
       
       toast({
@@ -58,8 +69,10 @@ const FunctionalNotifications = () => {
   };
 
   const markAsRead = async (id: string) => {
+    if (!user) return;
+    
     try {
-      const response = await apiClient.markNotificationRead(id);
+      const response = await apiClient.markNotificationRead(id, user.id);
       if (response.error) {
         throw new Error(response.error);
       }
@@ -83,11 +96,13 @@ const FunctionalNotifications = () => {
   };
 
   const markAllAsRead = async () => {
+    if (!user) return;
+    
     try {
       const unreadNotifications = notifications.filter(n => !n.is_read);
       
       for (const notification of unreadNotifications) {
-        await apiClient.markNotificationRead(notification.id);
+        await apiClient.markNotificationRead(notification.id, user.id);
       }
       
       setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));

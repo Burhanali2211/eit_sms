@@ -102,3 +102,11 @@ npm install @types/pg --save-dev
 ### Step 5: Testing the Connection
 
 After starting your application, check the console logs to ensure the database connection is successful.
+
+## Deployment
+
+For detailed deployment instructions, please see [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md).
+
+You can also use the deployment helper scripts:
+- On Windows: Run `deploy.bat`
+- On Linux/Mac: Run `deploy.sh`

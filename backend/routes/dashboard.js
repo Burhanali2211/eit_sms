@@ -1,11 +1,14 @@
-
 /**
  * Dashboard data routes
  */
 
 const express = require('express');
 const { pool } = require('../config/database');
+const { authenticateToken } = require('../middleware/auth');
 const router = express.Router();
+
+// Apply authentication to all routes
+router.use(authenticateToken);
 
 // Get dashboard stats by role
 router.get('/stats/:role/:userId?', async (req, res) => {
@@ -53,7 +56,12 @@ router.get('/stats/:role/:userId?', async (req, res) => {
 // Get notifications for a user
 router.get('/notifications/:userId', async (req, res) => {
   try {
+    // Verify that the requesting user has permission to access these notifications
     const { userId } = req.params;
+    if (req.user.id !== userId && !['admin', 'super-admin', 'principal'].includes(req.user.role)) {
+      return res.status(403).json({ error: 'Insufficient permissions' });
+    }
+    
     const result = await pool.query(`
       SELECT n.*, un.is_read, un.read_at 
       FROM notifications n
@@ -63,7 +71,7 @@ router.get('/notifications/:userId', async (req, res) => {
       LIMIT 10
     `, [userId]);
     
-    res.json(result.rows);
+    res.json({ data: result.rows, error: null });
   } catch (err) {
     
     res.status(500).json({ error: 'Internal server error' });
@@ -73,7 +81,12 @@ router.get('/notifications/:userId', async (req, res) => {
 // Get calendar events for a user
 router.get('/events/:userId', async (req, res) => {
   try {
+    // Verify that the requesting user has permission to access these events
     const { userId } = req.params;
+    if (req.user.id !== userId && !['admin', 'super-admin', 'principal'].includes(req.user.role)) {
+      return res.status(403).json({ error: 'Insufficient permissions' });
+    }
+    
     const result = await pool.query(`
       SELECT * FROM events 
       WHERE is_public = true OR created_by = $1
@@ -81,7 +94,7 @@ router.get('/events/:userId', async (req, res) => {
       LIMIT 20
     `, [userId]);
     
-    res.json(result.rows);
+    res.json({ data: result.rows, error: null });
   } catch (err) {
     
     res.status(500).json({ error: 'Internal server error' });
@@ -93,17 +106,24 @@ router.put('/notifications/:notificationId/read', async (req, res) => {
   try {
     const { notificationId } = req.params;
     const result = await pool.query(`
-      UPDATE notifications 
-      SET is_read = true, updated_at = NOW()
-      WHERE id = $1
+      UPDATE user_notifications 
+      SET is_read = true, read_at = NOW()
+      WHERE notification_id = $1 AND user_id = $2
       RETURNING *
-    `, [notificationId]);
+    `, [notificationId, req.user.id]);
     
     if (result.rows.length === 0) {
-      return res.status(404).json({ error: 'Notification not found' });
+      // If no user_notification exists, create one
+      const createResult = await pool.query(`
+        INSERT INTO user_notifications (notification_id, user_id, is_read, read_at)
+        VALUES ($1, $2, true, NOW())
+        RETURNING *
+      `, [notificationId, req.user.id]);
+      
+      return res.json({ data: createResult.rows[0], error: null });
     }
     
-    res.json(result.rows[0]);
+    res.json({ data: result.rows[0], error: null });
   } catch (err) {
     
     res.status(500).json({ error: 'Internal server error' });

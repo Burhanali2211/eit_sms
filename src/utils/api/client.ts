@@ -25,6 +25,7 @@ class ApiClient {
 
   constructor(baseURL: string = API_BASE_URL) {
     this.baseURL = baseURL;
+    // Initialize token from localStorage if available
     this.token = localStorage.getItem('authToken');
   }
 
@@ -70,6 +71,7 @@ class ApiClient {
       const response = await fetch(url, {
         ...options,
         headers,
+        credentials: 'include' // Include credentials for cross-origin requests
       });
       const duration = Date.now() - startTime;
 
@@ -461,8 +463,8 @@ class ApiClient {
     return this.get(`/dashboard/events/${userId}`);
   }
 
-  async markNotificationRead(notificationId: string) {
-    return this.put(`/dashboard/notifications/${notificationId}/read`, {});
+  async markNotificationRead(notificationId: string, userId: string) {
+    return this.put(`/dashboard/notifications/${notificationId}/read`, { userId });
   }
 
   // Calendar operations

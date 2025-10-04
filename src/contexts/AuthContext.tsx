@@ -34,12 +34,15 @@ interface AuthProviderProps {
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [initialized, setInitialized] = useState(false);
 
   useEffect(() => {
     initializeAuth();
   }, []);
 
   const initializeAuth = async () => {
+    if (initialized) return;
+    
     try {
       const token = localStorage.getItem('authToken');
       if (token) {
@@ -50,16 +53,21 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           // Token is invalid, clear it
           localStorage.removeItem('authToken');
           apiClient.clearToken();
+          setUser(null);
         } else {
           setUser(response.data as User);
         }
+      } else {
+        setUser(null);
       }
     } catch (error) {
       
       localStorage.removeItem('authToken');
       apiClient.clearToken();
+      setUser(null);
     } finally {
       setIsLoading(false);
+      setInitialized(true);
     }
   };
 
@@ -81,6 +89,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       
       setUser(userData);
       apiClient.setToken(token);
+      // Also store token in localStorage for persistence
+      localStorage.setItem('authToken', token);
       
       toast({
         title: 'Welcome back!',
@@ -154,6 +164,17 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     register,
     setUser // Expose setUser method
   };
+
+  // Don't render children until auth is initialized
+  if (!initialized && isLoading) {
+    return (
+      <div className="h-screen flex flex-col items-center justify-center bg-gray-50">
+        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-school-primary mb-4"></div>
+        <div className="text-xl font-medium text-gray-700">Loading authentication...</div>
+        <p className="text-sm text-muted-foreground mt-2">Please wait while we verify your credentials</p>
+      </div>
+    );
+  }
 
   return (
     <AuthContext.Provider value={value}>

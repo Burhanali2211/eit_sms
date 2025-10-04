@@ -21,10 +21,24 @@ INSERT INTO users (email, password_hash, name, role, phone, address) VALUES
 INSERT INTO schools (name, address, phone, email) VALUES
 ('EduSync High School', '123 Education Blvd, Learning City', '+1234567800', 'info@edusync.com');
 
+-- Insert sample students
+INSERT INTO students (user_id, student_id, grade, section) 
+SELECT id, 'STU001', '10', 'A' FROM users WHERE email = 'student@edusync.com';
+
+-- Insert sample teachers
+INSERT INTO teachers (user_id, employee_id, subject) 
+SELECT id, 'EMP001', 'Mathematics' FROM users WHERE email = 'teacher@edusync.com';
+
 -- Insert sample notifications for each user
-INSERT INTO notifications (title, message, category, priority, created_by) 
-SELECT 'Welcome to EduSync', 'Welcome to the EduSync platform! Your role is ' || role || '.', 'general', 'normal', id
-FROM users;
+WITH inserted_notifications AS (
+  INSERT INTO notifications (title, message, type, created_by) 
+  SELECT 'Welcome to EduSync', 'Welcome to the EduSync platform! Your role is ' || role || '.', 'info', id
+  FROM users
+  RETURNING id, created_by
+)
+INSERT INTO user_notifications (notification_id, user_id)
+SELECT id, created_by
+FROM inserted_notifications;
 
 -- Insert sample events
 INSERT INTO events (title, description, start_date, end_date, location, event_type, color, is_public, created_by)

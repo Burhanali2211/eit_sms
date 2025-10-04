@@ -3,26 +3,34 @@ import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Bell } from "lucide-react";
-import { useDatabaseTable } from "@/hooks/database/use-database-table";
+import { Bell, Check } from "lucide-react";
+import { useDashboardData } from "@/hooks/use-dashboard-data";
 import { Notification } from "@/types/dashboard";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "@/hooks/use-toast";
+import { apiClient } from "@/utils/api/client";
+import { useAuth } from "@/contexts/AuthContext";
 
 const Notifications = () => {
-  const {
-    data: notifications,
-    update: updateNotification,
-    isLoading
-  } = useDatabaseTable<Notification>(
-    'notifications',
-    [], // Empty array instead of mock data
-    { orderBy: { column: 'created_at', ascending: false } }
-  );
+  const { user } = useAuth();
+  const { notifications, isLoading, refetch } = useDashboardData();
   
   const markAsRead = async (id: string) => {
+    if (!user) return;
+    
     try {
-      await updateNotification(id, { read: true });
+      const response = await apiClient.markNotificationRead(id, user.id);
+      if (response.error) {
+        throw new Error(response.error);
+      }
+      
+      // Refresh the notifications
+      await refetch();
+      
+      toast({
+        title: "Success",
+        description: "Notification marked as read.",
+      });
     } catch (error) {
       toast({
         title: "Error",
@@ -33,14 +41,19 @@ const Notifications = () => {
   };
   
   const markAllAsRead = async () => {
+    if (!user) return;
+    
     try {
-      // Update all notifications to mark as read
-      const unreadNotifications = notifications.filter(n => !n.read);
+      // Mark all unread notifications as read
+      const unreadNotifications = notifications.filter(n => !n.is_read);
       await Promise.all(
         unreadNotifications.map(notification => 
-          updateNotification(notification.id, { read: true })
+          apiClient.markNotificationRead(notification.id, user.id)
         )
       );
+      
+      // Refresh the notifications
+      await refetch();
       
       toast({
         title: "Success",
@@ -55,7 +68,7 @@ const Notifications = () => {
     }
   };
 
-  const unreadCount = notifications.filter(n => !n.read).length;
+  const unreadCount = notifications.filter(n => !n.is_read).length;
 
   return (
     <DashboardLayout>
@@ -74,6 +87,7 @@ const Notifications = () => {
             </div>
             {unreadCount > 0 && (
               <Button variant="outline" size="sm" onClick={markAllAsRead}>
+                <Check className="h-4 w-4 mr-1" />
                 Mark all as read
               </Button>
             )}
@@ -96,25 +110,40 @@ const Notifications = () => {
                   <div 
                     key={notification.id} 
                     className={`p-4 border rounded-md transition-colors ${
-                      notification.read ? 'bg-white' : 'bg-blue-50'
+                      notification.is_read ? 'bg-white' : 'bg-blue-50'
                     }`}
                   >
                     <div className="flex items-start">
                       <Checkbox 
                         className="mt-1 mr-3"
-                        checked={notification.read}
+                        checked={notification.is_read}
                         onCheckedChange={() => markAsRead(notification.id)}
                       />
                       <div className="flex-1">
                         <div className="flex justify-between items-start">
-                          <h3 className={`font-medium ${!notification.read ? 'font-semibold' : ''}`}>
+                          <h3 className={`font-medium ${!notification.is_read ? 'font-semibold' : ''}`}>
                             {notification.title}
                           </h3>
                           <span className="text-xs text-muted-foreground">
-                            {notification.time}
+                            {new Date(notification.created_at).toLocaleDateString()}
                           </span>
                         </div>
                         <p className="text-sm mt-1">{notification.message}</p>
+                        <div className="flex items-center gap-2 mt-2">
+                          <span className="text-xs px-2 py-1 bg-gray-100 rounded-full">
+                            {notification.type}
+                          </span>
+                          {!notification.is_read && (
+                            <Button 
+                              size="sm" 
+                              variant="outline" 
+                              className="h-6 text-xs"
+                              onClick={() => markAsRead(notification.id)}
+                            >
+                              Mark as read
+                            </Button>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </div>

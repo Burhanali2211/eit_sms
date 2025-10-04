@@ -42,7 +42,24 @@ const FunctionalCalendarWidget = () => {
       if (response.error) {
         throw new Error(response.error);
       }
-      setEvents((response.data as CalendarEvent[]) || []);
+      
+      // Transform the response data to match CalendarEvent interface
+      const transformedEvents: CalendarEvent[] = ((response.data as any[]) || []).map((event: any) => ({
+        id: event.id,
+        title: event.title,
+        description: event.description,
+        start_date: event.start_date,
+        end_date: event.end_date,
+        location: event.location,
+        event_type: event.event_type,
+        color: event.color,
+        created_by: event.created_by,
+        is_public: event.is_public,
+        created_at: event.created_at,
+        updated_at: event.updated_at
+      }));
+      
+      setEvents(transformedEvents);
     } catch (error) {
       
       toast({
@@ -202,6 +219,7 @@ const FunctionalCalendarWidget = () => {
                     id="title"
                     value={formData.title}
                     onChange={(e) => setFormData({...formData, title: e.target.value})}
+                    placeholder="Event title"
                   />
                 </div>
                 <div>
@@ -210,6 +228,7 @@ const FunctionalCalendarWidget = () => {
                     id="description"
                     value={formData.description}
                     onChange={(e) => setFormData({...formData, description: e.target.value})}
+                    placeholder="Event description"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
@@ -217,7 +236,7 @@ const FunctionalCalendarWidget = () => {
                     <Label htmlFor="start_date">Start Date</Label>
                     <Input
                       id="start_date"
-                      type="datetime-local"
+                      type="date"
                       value={formData.start_date}
                       onChange={(e) => setFormData({...formData, start_date: e.target.value})}
                     />
@@ -226,7 +245,7 @@ const FunctionalCalendarWidget = () => {
                     <Label htmlFor="end_date">End Date</Label>
                     <Input
                       id="end_date"
-                      type="datetime-local"
+                      type="date"
                       value={formData.end_date}
                       onChange={(e) => setFormData({...formData, end_date: e.target.value})}
                     />
@@ -238,186 +257,116 @@ const FunctionalCalendarWidget = () => {
                     id="location"
                     value={formData.location}
                     onChange={(e) => setFormData({...formData, location: e.target.value})}
+                    placeholder="Event location"
                   />
                 </div>
-                <div>
-                  <Label htmlFor="event_type">Event Type</Label>
-                  <Select value={formData.event_type} onValueChange={(value) => setFormData({...formData, event_type: value})}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="event">Event</SelectItem>
-                      <SelectItem value="class">Class</SelectItem>
-                      <SelectItem value="meeting">Meeting</SelectItem>
-                      <SelectItem value="deadline">Deadline</SelectItem>
-                    </SelectContent>
-                  </Select>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="event_type">Event Type</Label>
+                    <Select value={formData.event_type} onValueChange={(value) => setFormData({...formData, event_type: value})}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="event">Event</SelectItem>
+                        <SelectItem value="class">Class</SelectItem>
+                        <SelectItem value="meeting">Meeting</SelectItem>
+                        <SelectItem value="deadline">Deadline</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="flex items-end">
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        id="is_public"
+                        checked={formData.is_public}
+                        onCheckedChange={(checked) => setFormData({...formData, is_public: checked as boolean})}
+                      />
+                      <Label htmlFor="is_public">Public Event</Label>
+                    </div>
+                  </div>
                 </div>
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="is_public"
-                    checked={formData.is_public}
-                    onCheckedChange={(checked) => setFormData({...formData, is_public: checked as boolean})}
-                  />
-                  <Label htmlFor="is_public">Public Event</Label>
+                <div className="flex justify-end space-x-2">
+                  <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
+                    Cancel
+                  </Button>
+                  <Button onClick={editingEvent ? handleUpdateEvent : handleCreateEvent}>
+                    {editingEvent ? 'Update' : 'Create'} Event
+                  </Button>
                 </div>
-                <Button onClick={handleCreateEvent} className="w-full">
-                  Create Event
-                </Button>
               </div>
             </DialogContent>
           </Dialog>
         </div>
       </CardHeader>
       <CardContent>
-        <div className="space-y-4">
-          {loading ? (
-            <div className="text-center py-8 text-muted-foreground">
-              Loading events...
-            </div>
-          ) : upcomingEvents.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">
-              <Calendar className="h-12 w-12 mx-auto mb-4 opacity-50" />
-              <p>No upcoming events</p>
-            </div>
-          ) : (
-            upcomingEvents.map(event => (
-              <div
-                key={event.id}
-                className="flex items-start gap-3 p-3 rounded-lg border hover:shadow-sm transition-all"
-              >
-                <div className="flex-shrink-0 w-2 h-2 rounded-full bg-primary mt-2"></div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-start justify-between">
-                    <h4 className="text-sm font-medium">{event.title}</h4>
-                    <div className="flex items-center gap-1">
+        {loading ? (
+          <div className="text-center py-8">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 mx-auto"></div>
+            <p className="mt-2">Loading events...</p>
+          </div>
+        ) : upcomingEvents.length === 0 ? (
+          <div className="text-center py-8 text-muted-foreground">
+            <Calendar className="h-12 w-12 mx-auto mb-4 opacity-50" />
+            <p>No upcoming events</p>
+            <p className="text-sm mt-1">Create an event to get started</p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {upcomingEvents.map((event) => (
+              <div key={event.id} className="p-4 border rounded-lg hover:shadow-sm transition-shadow">
+                <div className="flex justify-between items-start">
+                  <div>
+                    <h4 className="font-medium flex items-center gap-2">
+                      {event.title}
                       <Badge variant="outline" className={getEventColor(event.event_type || 'event')}>
                         {event.event_type || 'event'}
                       </Badge>
-                      {user?.id === event.created_by && (
-                        <div className="flex gap-1">
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            className="h-6 w-6 p-0"
-                            onClick={() => openEditDialog(event)}
-                          >
-                            <Edit className="h-3 w-3" />
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            className="h-6 w-6 p-0 text-red-600"
-                            onClick={() => handleDeleteEvent(event.id)}
-                          >
-                            <Trash2 className="h-3 w-3" />
-                          </Button>
-                        </div>
+                    </h4>
+                    <div className="flex items-center gap-4 mt-2 text-sm text-muted-foreground">
+                      <span className="flex items-center gap-1">
+                        <Clock className="h-4 w-4" />
+                        {formatDate(event.start_date)}
+                      </span>
+                      {event.location && (
+                        <span className="flex items-center gap-1">
+                          <MapPin className="h-4 w-4" />
+                          {event.location}
+                        </span>
                       )}
                     </div>
+                    {event.description && (
+                      <p className="text-sm mt-2 text-muted-foreground line-clamp-2">
+                        {event.description}
+                      </p>
+                    )}
                   </div>
-                  
-                  <p className="text-xs text-muted-foreground mt-1">{event.description}</p>
-                  
-                  <div className="flex items-center gap-4 mt-2 text-xs text-muted-foreground">
-                    <div className="flex items-center gap-1">
-                      <Calendar className="h-3 w-3" />
-                      {formatDate(event.start_date)}
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <Clock className="h-3 w-3" />
-                      {new Date(event.start_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                    </div>
-                  </div>
-                  
-                  {event.location && (
-                    <div className="flex items-center gap-1 mt-1 text-xs text-muted-foreground">
-                      <MapPin className="h-3 w-3" />
-                      {event.location}
-                    </div>
-                  )}
-                  
-                  {!event.is_public && (
-                    <div className="mt-1">
-                      <Badge variant="secondary" className="text-xs">
-                        Private
-                      </Badge>
+                  {user?.id === event.created_by && (
+                    <div className="flex gap-1">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-6 w-6 p-0"
+                        onClick={() => openEditDialog(event)}
+                      >
+                        <Edit className="h-3 w-3" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-6 w-6 p-0 text-red-600"
+                        onClick={() => handleDeleteEvent(event.id)}
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </Button>
                     </div>
                   )}
                 </div>
               </div>
-            ))
-          )}
-        </div>
+            ))}
+          </div>
+        )}
       </CardContent>
-
-      {editingEvent && (
-        <Dialog open={!!editingEvent} onOpenChange={() => setEditingEvent(null)}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Edit Event</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-4">
-              <div>
-                <Label htmlFor="edit-title">Title</Label>
-                <Input
-                  id="edit-title"
-                  value={formData.title}
-                  onChange={(e) => setFormData({...formData, title: e.target.value})}
-                />
-              </div>
-              <div>
-                <Label htmlFor="edit-description">Description</Label>
-                <Textarea
-                  id="edit-description"
-                  value={formData.description}
-                  onChange={(e) => setFormData({...formData, description: e.target.value})}
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="edit-start-date">Start Date</Label>
-                  <Input
-                    id="edit-start-date"
-                    type="datetime-local"
-                    value={formData.start_date}
-                    onChange={(e) => setFormData({...formData, start_date: e.target.value})}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="edit-end-date">End Date</Label>
-                  <Input
-                    id="edit-end-date"
-                    type="datetime-local"
-                    value={formData.end_date}
-                    onChange={(e) => setFormData({...formData, end_date: e.target.value})}
-                  />
-                </div>
-              </div>
-              <div>
-                <Label htmlFor="edit-location">Location</Label>
-                <Input
-                  id="edit-location"
-                  value={formData.location}
-                  onChange={(e) => setFormData({...formData, location: e.target.value})}
-                />
-              </div>
-              <div className="flex items-center space-x-2">
-                <Checkbox
-                  id="edit-is-public"
-                  checked={formData.is_public}
-                  onCheckedChange={(checked) => setFormData({...formData, is_public: checked as boolean})}
-                />
-                <Label htmlFor="edit-is-public">Public Event</Label>
-              </div>
-              <Button onClick={handleUpdateEvent} className="w-full">
-                Update Event
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
-      )}
     </Card>
   );
 };

@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { apiClient } from '@/utils/api/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -80,7 +79,7 @@ export function useDashboardData() {
       }
       
       // Transform backend stats to frontend format
-      const transformedStats: DashboardStat[] = (statsResponse.data as BackendDashboardStat[] || []).map(stat => ({
+      const transformedStats: DashboardStat[] = ((statsResponse.data as any[]) || []).map(stat => ({
         title: stat.label,
         value: stat.value,
         description: stat.description
@@ -92,18 +91,38 @@ export function useDashboardData() {
       if (notificationsResponse.error) {
         throw new Error(notificationsResponse.error);
       }
-      setNotifications(notificationsResponse.data as Notification[] || []);
+      // Transform backend notifications to frontend format
+      const transformedNotifications: Notification[] = ((notificationsResponse.data as any[]) || []).map((notif: any) => ({
+        id: notif.id,
+        title: notif.title,
+        message: notif.message,
+        type: notif.type || 'info',
+        is_read: notif.is_read || false,
+        created_at: notif.created_at
+      }));
+      setNotifications(transformedNotifications);
 
       // Fetch events
       const eventsResponse = await apiClient.getEvents(user.id);
       if (eventsResponse.error) {
         throw new Error(eventsResponse.error);
       }
-      setEvents(eventsResponse.data as Event[] || []);
+      // Transform backend events to frontend format
+      const transformedEvents: Event[] = ((eventsResponse.data as any[]) || []).map((event: any) => ({
+        id: event.id,
+        title: event.title,
+        description: event.description,
+        start_date: event.start_date,
+        end_date: event.end_date,
+        location: event.location,
+        event_type: event.event_type
+      }));
+      setEvents(transformedEvents);
 
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to fetch dashboard data';
-      setError(errorMessage);      toast({
+      setError(errorMessage);
+      toast({
         title: 'Error',
         description: 'Failed to load dashboard data. Using fallback data.',
         variant: 'destructive',
@@ -121,8 +140,10 @@ export function useDashboardData() {
   };
 
   const markNotificationAsRead = async (notificationId: string) => {
+    if (!user) return;
+    
     try {
-      const response = await apiClient.markNotificationRead(notificationId);
+      const response = await apiClient.markNotificationRead(notificationId, user.id);
       if (response.error) {
         throw new Error(response.error);
       }
